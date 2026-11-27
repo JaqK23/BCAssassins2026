@@ -606,7 +606,7 @@ function Control(code){
       r.spoken ? el('span', { class:'pill', text:'🎤 Spoken, auto-transcribed' }) : null, el('div', { style:'white-space:pre-wrap', text:r.story }), el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text: mediaLabel((r.kinds || [])[i], i) })))])))]));
   }
   function wall(w){
-    const m = D.wall.mode, cur = D.wallPosts.filter(p => p.key === D.wall.key && p.time >= (D.wall.clearAt || 0)), live = cur.filter(p => !p.hidden);
+    const m = D.wall.mode, cur = D.wallPosts.filter(p => p.key === D.wall.key && p.time > (D.wall.clearAt || 0)), live = cur.filter(p => !p.hidden);
     const topic = D.wall.daily ? 'Daily wall: ' + D.wall.key.replace(/^day:/, '') + ' (fresh at midnight)' : D.wall.key === 'pres:closed' ? 'Presentation: closed until the next question slide' : 'Presentation: ' + (D.wall.q || 'this slide');
     w.append(el('div', { class:'card ' + (m === 'open' ? '' : 'bad') }, [el('div', { class:'label', text:'Live wall: ' + m.toUpperCase() + (m === 'paused' ? ' until ' + fmtTime(D.wall.pauseUntil) : '') }),
       el('div', { class:'hint', text:topic }),
