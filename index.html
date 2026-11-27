@@ -401,7 +401,7 @@ function GuestWall(gcode){
 /* ================= CONTROL ROOM (Jaq + Lianna) ================= */
 function Control(code){
   let D = null, tab = store.get('ctab') || 'live', editing = false, q = '';
-  const openRep = {}, openAdj = {};
+  const openRep = {}, openAdj = {}; let agentFilter = 'all';
   const root = $('root');
   async function load(){ try { D = await api('admin', { c: code }); if (!editing) render(); } catch (e) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message })])); } }
   async function act(a, data, ok){ try { D = await api(a, Object.assign({ c: code }, data || {})); ARMED = 0; render(); if (ok) toast(ok); } catch (e) { toast('⚠️ ' + e.message, 8000); } }
@@ -442,9 +442,14 @@ function Control(code){
   function players(w){
     const s = el('input', { placeholder:'Search agents', value:q, on:{ input: e => { q = e.target.value; paint(); } } });
     const list = el('div', {});
+    const groups = [['all','All'],['Alive','Alive'],['Dead','Ghosts'],['Left','Left early']];
+    const count = g => g === 'all' ? D.players.length : D.players.filter(p => p.status === g).length;
+    const slicer = el('div', { class:'row', style:'flex-wrap:wrap;margin-bottom:10px' });
+    const paintSlicer = () => slicer.replaceChildren(...groups.filter(([g]) => g === 'all' || count(g)).map(([g, l]) => el('button', { class:'b-small ' + (agentFilter === g ? 'b-amber' : 'b-dark'), text:l + ' (' + count(g) + ')', on:{ click: () => { agentFilter = g; paintSlicer(); paint(); } } })));
+    paintSlicer();
     function paint(){
-      list.replaceChildren(...D.players.filter(p => p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.points - a.points).map(p => {
-        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + ' ', el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + ' kills' })])]);
+      list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.points - a.points).map(p => {
+        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + ' ', el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') })])]);
         d.append(el('div', { class:'meta', style:'margin-top:8px', text: p.status === 'Alive' ? 'Target: ' + (p.target || '-') : (p.killedBy ? 'Got by ' + p.killedBy + ' · ' + fmtTime(p.diedAt) : '') }));
         if (p.link) d.append(el('button', { class:'b-small', text:'Copy link', on:{ click: () => copy(p.link) } }), el('a', { class:'btn b-small b-green', target:'_blank', href: waLink(p.phone, 'Howdy Agent ' + p.name + '! Your secret Assassins app. Keep it secret, add it to your home screen: ' + p.link), text:'💬 Send link' }));
         if (p.status === 'Alive') d.append(el('div', { class:'row' }, [twoTap('Rule them out (kill)', 'Tap again: ' + p.name + ' is dead', 'b-red b-small', () => act('adminConfirm', { victim:p.name }, 'Done')), twoTap('Left early', 'Tap again: remove ' + p.name, 'b-dark b-small', () => act('adminLeft', { name:p.name }, 'Removed. Target passed on.'))]));
@@ -455,7 +460,7 @@ function Control(code){
     const np = el('input', { placeholder:'Phone, optional (e.g. 447700900123)', inputmode:'tel', on:{ focus: () => editing = true, blur: () => editing = false } });
     const addCard = el('details', { class:'card' }, [el('summary', { text:'➕ Add a late player' }), el('div', { class:'hint', text:'Slots them into the circle at a random spot. Nobody else is reshuffled; one agent quietly gets them as their new target.' }), nn, el('div', { style:'height:8px' }), np,
       twoTap('Add to the game', 'Tap again to add', 'b-amber', () => act('adminAddPlayer', { name: nn.value, phone: np.value }, 'Added. Send them their link below.'))]);
-    paint(); w.append(addCard, s, el('div', { style:'height:10px' }), list);
+    paint(); w.append(addCard, slicer, s, el('div', { style:'height:10px' }), list);
   }
   function reports(w){
     const owed = D.reports.filter(r => r.status === 'Owed').length;
