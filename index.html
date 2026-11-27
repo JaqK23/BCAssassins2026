@@ -337,7 +337,7 @@ function Agent(code){
   function reportForm(){
     const victim = /^Victim/.test(form.role), killer = /^Assassin/.test(form.role);
     const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    const when = el('input', { type:'datetime-local', value: now.toISOString().slice(0,16) });
+    let whenSet = false; const when = el('input', { type:'datetime-local', value: now.toISOString().slice(0,16), on:{ change: () => whenSet = true } });
     const where = el('input', { placeholder:'e.g. kitchen, by the fridge' });
     const story = el('textarea', { placeholder:'Make it dramatic. Who, what, how. The crowd votes on this!' });
     const lw = el('input', { placeholder:'Optional. Revealed on screen after your death.', maxlength:200 });
@@ -354,11 +354,12 @@ function Agent(code){
       send.textContent = 'Sending…';
       const f = { when: when.value.replace('T',' '), where: where.value, story: story.value, lastWords: victim ? lw.value : '', media };
       if (killer) { f.weapon = weapon.value; f.bounty = bounty.checked; }
+      if (whenSet && when.value) f.whenIso = new Date(when.value).toISOString();
       await act('report', { id: form.id, f }, 'Report received. Thank you, Agent.');
       send.disabled = false; send.textContent = '📨 Send to HQ';
     });
     return el('div', { class:'card' }, [el('div', { class:'label', text:'Incident report' }), el('div', { class:'big west', style:'font-size:22px', text:form.role }),
-      el('label', { text:'When?' }), when, el('label', { text:'Where?' }), where,
+      el('label', { text:'When? (change it if it was earlier)' }), when, el('label', { text:'Where?' }), where,
       killer ? el('label', { text:'Weapon (for bonus points)' }) : null, killer ? weapon : null,
       killer && S.day && S.day.bounty ? el('label', { class:'check' }, [bounty, el('span', { text:'I said the kill line: ' + S.day.bounty })]) : null,
       el('label', { text:'What happened?' }), story, micButton(story),
