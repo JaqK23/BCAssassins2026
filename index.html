@@ -376,29 +376,37 @@ function Agent(code){
 
 /* ================= WALL (players + guests) ================= */
 function wallView(code, info, refresh, setTimer, guestId){
-  const outer = el('div'), box = el('div', { class:'card' }), feed = el('div', { class:'card' });
-  outer.append(box, feed);
+  const outer = el('div'), feed = el('div', { class:'card' }), bar = el('div', { class:'card', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
+  outer.append(feed, bar);
+  let first = true, lastTop = -1;
   function paintFeed(posts){
     if (!posts) return;
-    feed.style.display = posts.length || (info && info.mode !== 'off') ? '' : 'none';
-    feed.replaceChildren(el('div', { class:'label', text:'💬 The wall (' + posts.length + ')' }),
-      posts.length ? el('div', { class:'list' }, posts.map(x => el('div', {}, [el('div', { text:x.text }), el('div', { class:'meta', text:fmtTime(x.time) })])))
-        : el('div', { class:'hint', text:'Nothing yet. Be the first.' }));
+    const top = posts.length ? posts[0].id : 0;
+    if (top === lastTop && !first) return; lastTop = top;
+    const head = el('div', { class:'label', text: info && info.q ? '💬 ' + info.q : '💬 The wall · anonymous' });
+    const groups = {}; posts.forEach(x => { const k = x.text.toLowerCase(); (groups[k] = groups[k] || { text:x.text, n:0, id:x.id }).n++; });
+    const hash = t => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
+    const cols = ['var(--gold)', '#f4ecdf', '#e07a5f', '#81b29a', '#f2cc8f', '#c9a0dc'];
+    const words = Object.values(groups).sort((a, b) => hash(a.text) - hash(b.text)).map(g => { const h = hash(g.text);
+      return el('span', { title: g.n > 1 ? g.n + ' times' : '', style:'display:inline-block;margin:6px 10px;line-height:1.1;font-weight:' + (g.n > 1 ? 800 : 600) + ';font-size:' + (15 + Math.min(g.n - 1, 5) * 6 + h % 7) + 'px;color:' + cols[h % cols.length] + ';transform:rotate(' + ((h >> 3) % 11 - 5) + 'deg)', text:g.text }); });
+    feed.replaceChildren(head, posts.length ? el('div', { style:'text-align:center;padding:8px 0;min-height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center' }, words)
+      : el('div', { class:'hint', text: info && info.mode === 'off' ? 'The wall is closed right now.' : 'Nothing yet. Be the first.' }));
+    first = false;
   }
-  async function pull(){ try { const r = await api('wallRead', { c: code }); const k = r.info.q + r.info.mode; if (k !== lastKey) { lastKey = k; info = r.info; paint(r.info); } paintFeed(r.posts); } catch (e) {} }
-  function paint(i){
-    box.replaceChildren();
-    if (!i || i.mode === 'off') { box.append(el('div', { class:'label', text:'The wall' }), el('div', { class:'q', text:'The wall is closed right now.' }), el('div', { class:'hint', text:'Anything you post shows here for everyone, and on the big screen at the presentation. Anonymously.' })); return; }
-    box.append(el('div', { class:'label', text: i.mode === 'paused' ? '⏸ Timeout' : 'The wall · anonymous' }), el('div', { class:'q', text: i.q || 'Gossip, taunts, confessions. Keep it nice.' }));
-    if (i.mode === 'paused') { box.append(el('div', { class:'hint', text:'The wall is paused for a moment. Behave, partner.' })); return; }
-    const inp = el('input', { maxlength:80, placeholder:'Type anything. Silly is good. Mean is not.', enterkeyhint:'send' });
+  async function pull(){ try { const r = await api('wallRead', { c: code }); const k = r.info.q + r.info.mode; if (k !== lastKey) { lastKey = k; info = r.info; paintBar(r.info); lastTop = -1; } paintFeed(r.posts); } catch (e) {} }
+  function paintBar(i){
+    bar.replaceChildren();
+    if (!i || i.mode === 'off') { bar.append(el('div', { class:'hint', text:'The wall is closed right now.' })); return; }
+    if (i.mode === 'paused') { bar.append(el('div', { class:'hint', text:'⏸ Timeout. The wall is paused for a moment. Behave, partner.' })); return; }
+    const inp = el('input', { maxlength:80, placeholder:'Add to the wall (anonymous)…', enterkeyhint:'send', style:'flex:1;margin:0' });
     const send = async () => { const t = inp.value.trim(); if (!t) return; inp.value = '';
-      try { await api('wallPost', { c: code, text: t, g: guestId }); toast('Posted!'); pull(); } catch (e) { toast(e.message); inp.value = t; } };
+      try { await api('wallPost', { c: code, text: t, g: guestId }); pull(); } catch (e) { toast(e.message); inp.value = t; } };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-    box.append(inp, el('button', { class:'b-amber', text:'Post it', on:{ click: send } }), el('div', { class:'hint', text:'Your name is not shown. The deputy can still see who sent what.' }));
+    bar.append(el('div', { style:'display:flex;gap:8px;align-items:center' }, [inp, el('button', { class:'b-amber', style:'width:auto;margin:0;padding:12px 16px', text:'Post', on:{ click: send } })]),
+      el('div', { class:'hint', style:'margin-top:6px', text:'Your name is not shown. The deputy can see who sent what.' }));
   }
   let lastKey = info && (info.q + info.mode);
-  paint(info); feed.replaceChildren(el('div', { class:'hint', text:'Loading the wall…' }));
+  paintBar(info); feed.replaceChildren(el('div', { class:'hint', text:'Loading the wall…' }));
   pull();
   setTimer(setInterval(() => { if (document.visibilityState === 'visible' && document.body.contains(outer)) pull(); }, 8000));
   return outer;
