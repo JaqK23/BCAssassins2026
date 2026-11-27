@@ -622,7 +622,8 @@ function Control(code){
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Posts on this wall (names only visible here)' }), el('div', { class:'list' }, cur.slice(0, 60).map(p => el('div', { style: p.hidden ? 'opacity:.4' : '' }, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · ' + fmtTime(p.time) }),
       p.hidden ? el('span', { class:'pill r', text:'hidden' }) : el('button', { class:'b-small b-red', text:'Hide', on:{ click: () => act('adminHidePost', { id:p.id }, 'Hidden') } })])))]));
     w.append(el('div', { class:'card whisper' }, [el('div', { class:'label', text:'👻 Ghost whispers' }), el('div', { class:'list' }, D.whispers.map(x => el('div', { style: x.hidden ? 'opacity:.4' : '' }, [el('b', { text:'"' + x.text + '"' }), el('div', { class:'meta', text:x.from + ' → ' + x.to + ' · ' + fmtTime(x.time) }),
-      x.hidden ? null : el('button', { class:'b-small b-dark', text:'Hide', on:{ click: () => act('adminHideWhisper', { row:x.row }, 'Hidden') } })])))]));
+      x.hidden ? null : el('button', { class:'b-small b-dark', text:'Hide', on:{ click: () => act('adminHideWhisper', { row:x.row }, 'Hidden') } }),
+      x.hidden ? null : el('button', { class:'b-small ' + (x.onSlide ? 'b-amber' : 'b-dark'), text: x.onSlide ? '⭐ On the slide' : '☆ Put on the slide', on:{ click: () => act('adminWhisperSlide', { row:x.row, on:!x.onSlide }, x.onSlide ? 'Taken off the slide' : 'On the whispers slide') } })])))]));
   }
   function show(w){
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Presentation' }), el('div', { class:'hint', text:'Build adds a slide pair for every confirmed kill not already in. Your edits are kept.' }),
@@ -678,17 +679,19 @@ function Presenter(code){
       const key = 'd' + n;
       if (d.type === 'murders') {
         data.murders.forEach((m, k) => {
-          slides.push({ key:'m' + m.id, q:'Murder #' + (k + 1) + ': whodunnit?', render: s => {
-            s.append(el('h2', { text:'Murder #' + (k + 1) }));
-            if (m.cartoon) s.append(el('img', { class:'cartoon', src: driveImg(m.cartoon) }));
-            s.append(el('p', { class:'meta', style:'font-size:1.4vw', text:[m.when, m.weapon].filter(Boolean).join(' · ') }), el('div', { class:'story', text:m.story || 'No report filed. Suspicious.' }));
-          } });
-          slides.push({ key:'r' + m.id, q:'Reactions?', render: s => {
+          const head = s => { s.append(el('h2', { text:'Murder #' + (k + 1) })); if (m.cartoon) s.append(el('img', { class:'cartoon', src: driveImg(m.cartoon) })); s.append(el('p', { class:'meta', style:'font-size:1.4vw', text:[m.when, m.weapon].filter(Boolean).join(' · ') })); };
+          // 1. the killer's side (wall closed)
+          slides.push({ key:'k' + m.id, q:'', render: s => { head(s); s.append(el('p', { class:'meta', style:'font-size:1.3vw', text:'🗡️ The killer says…' }), el('div', { class:'story', text:m.killerStory || 'The killer is keeping quiet. Suspicious.' })); } });
+          // 2. the victim's side: the room guesses on the wall
+          slides.push({ key:'g' + m.id, q:'Murder #' + (k + 1) + ': whodunnit? And who got got?', render: s => { head(s); s.append(el('p', { class:'meta', style:'font-size:1.3vw', text:'💀 The victim says…' }), el('div', { class:'story', text:m.victimStory || 'The victim took it to the grave.' })); } });
+          // 3. the reveal (the guesses stay on screen)
+          slides.push({ key:'g' + m.id, q:'', render: s => {
             s.append(el('h2', { text:'Murder #' + (k + 1) + ': the truth' }), el('p', { style:'font-size:3vw' }, [el('b', { text:m.assassin }), ' got ', el('b', { text:m.victim })]));
-            if (m.lastWords) s.append(el('div', { class:'lw', text:'"' + m.lastWords + '"' }), el('div', { class:'meta', style:'font-size:1.2vw', text:'Last words of ' + m.victim }));
             const imgs = m.evidence.filter(u => /drive\.google|\.(jpe?g|png|gif|webp)/i.test(u)).slice(0, 4);
             if (imgs.length) s.append(el('div', { class:'ev' }, imgs.map(u => el('img', { src: driveImg(u, 600), onerror:'this.remove()' }))));
           } });
+          // 4. last words, if any
+          if (m.lastWords) slides.push({ key:'l' + m.id, q:'', render: s => s.append(el('h2', { text:'Murder #' + (k + 1) + ': last words' }), el('div', { class:'lw', text:'"' + m.lastWords + '"' }), el('div', { class:'meta', style:'font-size:1.4vw', text:'— ' + m.victim })) });
         });
         return;
       }
@@ -720,8 +723,7 @@ function Presenter(code){
     root.replaceChildren(el('div', { class:'pres' }, [s, panel]), bar);
     if (data.guestLink && window.QRCode) try { new QRCode(qr, { text:data.guestLink, width:256, height:256 }); } catch (e) {}
     lastSeen = {};
-    if (sl.q) api('setSlide', { c:code, key:sl.key, q:sl.q }).catch(() => {});
-    else api('setSlide', { c:code, key:'', q:'' }).catch(() => {});
+    api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '' }).catch(() => {});
     poll();
   }
   let busy = false;
