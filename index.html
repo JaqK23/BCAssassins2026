@@ -446,7 +446,7 @@ function wallView(code, info, refresh, setTimer, guestId){
     if (top === lastTop && !first) return; lastTop = top;
     const head = el('div', { class:'label', text: info && info.q ? '💬 ' + info.q : '💬 Today\'s wall · anonymous · fresh every midnight' });
     feed.replaceChildren(penguin(4, 'position:absolute;left:10px;bottom:6px'), head, posts.length ? wordCloud(posts)
-      : el('div', { class:'hint', text: info && info.mode === 'off' ? 'The wall is closed right now.' : 'Nothing yet. Be the first.' }));
+      : el('div', { class:'hint', text: info && info.mode === 'off' ? 'The wall is closed right now.' : info && info.mode === 'waiting' ? 'Watch the big screen. The next question opens the wall.' : 'Nothing yet. Be the first.' }));
     first = false;
   }
   async function pull(){ try { const r = await api('wallRead', { c: code }); const k = r.info.q + r.info.mode; if (k !== lastKey) { lastKey = k; info = r.info; paintBar(r.info); lastTop = -1; } paintFeed(r.posts); } catch (e) {} }
@@ -454,6 +454,7 @@ function wallView(code, info, refresh, setTimer, guestId){
     bar.replaceChildren();
     if (!i || i.mode === 'off') { bar.append(el('div', { class:'hint', text:'The wall is closed right now.' })); return; }
     if (i.mode === 'paused') { bar.append(el('div', { class:'hint', text:'⏸ Timeout. The wall is paused for a moment. Behave, partner.' })); return; }
+    if (i.mode === 'waiting') { bar.append(el('div', { class:'hint', text:'🎬 The wall opens when the next question is on screen.' })); return; }
     const inp = el('input', { maxlength:80, placeholder:'Add to the wall (anonymous)…', enterkeyhint:'send', style:'flex:1;margin:0' });
     const send = async () => { const t = inp.value.trim(); if (!t) return; inp.value = '';
       try { await api('wallPost', { c: code, text: t, g: guestId }); pull(); } catch (e) { toast(e.message); inp.value = t; } };
@@ -605,12 +606,14 @@ function Control(code){
       r.spoken ? el('span', { class:'pill', text:'🎤 Spoken, auto-transcribed' }) : null, el('div', { style:'white-space:pre-wrap', text:r.story }), el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text: mediaLabel((r.kinds || [])[i], i) })))])))]));
   }
   function wall(w){
-    const m = D.wall.mode, cur = D.wallPosts.filter(p => p.key === D.wall.key), live = cur.filter(p => !p.hidden);
-    const topic = D.wall.daily ? 'Daily wall: ' + D.wall.key.replace(/^day:/, '') + ' (fresh at midnight)' : 'Presentation: ' + (D.wall.q || 'this slide');
+    const m = D.wall.mode, cur = D.wallPosts.filter(p => p.key === D.wall.key && p.time > (D.wall.clearAt || 0)), live = cur.filter(p => !p.hidden);
+    const topic = D.wall.daily ? 'Daily wall: ' + D.wall.key.replace(/^day:/, '') + ' (fresh at midnight)' : D.wall.key === 'pres:closed' ? 'Presentation: closed until the next question slide' : 'Presentation: ' + (D.wall.q || 'this slide');
     w.append(el('div', { class:'card ' + (m === 'open' ? '' : 'bad') }, [el('div', { class:'label', text:'Live wall: ' + m.toUpperCase() + (m === 'paused' ? ' until ' + fmtTime(D.wall.pauseUntil) : '') }),
       el('div', { class:'hint', text:topic }),
       el('div', { class:'row' }, [el('button', { class:'b-green', text:'Open', on:{ click: () => act('adminWall', { mode:'open' }, 'Wall open') } }), el('button', { class:'b-amber', text:'⏸ Timeout 2 min', on:{ click: () => act('adminWall', { mode:'pause', minutes:2 }, 'Timeout! Pick the post to remove.') } })]),
       el('button', { class:'b-red', text:'⛔ OFF (clears the screen)', on:{ click: () => act('adminWall', { mode:'off' }, 'Wall off') } }),
+      el('div', { class:'row' }, [twoTap('🧽 Clear the wall', 'Tap again: wipe it', 'b-dark', () => act('adminWall', { mode:'clear' }, 'Wall cleared')),
+        twoTap('🎬 Presentation mode', 'Tap again: clear + close', 'b-dark', () => act('adminWall', { mode:'present' }, 'Wall cleared and closed until a question slide'))]),
       D.wall.daily ? null : el('button', { class:'b-dark', text:'↩️ Back to the daily wall', on:{ click: () => act('adminWall', { mode:'daily' }, 'Daily wall back') } })]));
     if (m === 'paused') w.append(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⏸ Timeout: which post goes?' }), el('div', { class:'hint', text:'Tap one to remove it. The wall reopens straight away.' }),
       el('div', { class:'list' }, live.slice(0, 25).map(p => el('div', {}, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · ' + fmtTime(p.time) }),
@@ -730,7 +733,7 @@ function Presenter(code){
       const cloud = $('cloud'); if (!cloud) return;
       const paused = r.info.mode !== 'open';
       cloud.parentElement.querySelectorAll('.paused').forEach(x => x.remove());
-      if (paused) cloud.parentElement.appendChild(el('div', { class:'paused', text: r.info.mode === 'off' ? 'Wall off' : '⏸ Timeout' }));
+      if (paused) cloud.parentElement.appendChild(el('div', { class:'paused', text: r.info.mode === 'off' ? 'Wall off' : r.info.mode === 'waiting' ? 'Wall opens with the next question' : '⏸ Timeout' }));
       const groups = {}; r.posts.forEach(p => { const k = p.text.toLowerCase(); (groups[k] = groups[k] || { text:p.text, n:0, ids:[] }).n++; groups[k].ids.push(p.id); });
       const list = Object.values(groups).sort((a, b) => b.n - a.n).slice(0, 40);
       const max = Math.max(1, ...list.map(g => g.n));
