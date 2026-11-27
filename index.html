@@ -141,21 +141,31 @@ function twoTap(label, armed, cls, fn){
 function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
   return (d ? d + 'd ' : '') + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0'); }
 function fmtTime(t, tz){ if (!t) return ''; return new Date(t).toLocaleString('en-US', { weekday:'short', hour:'numeric', minute:'2-digit', timeZone: tz || 'America/Denver' }); }
-/* Secret penguins (for Esther 🐧). Five hidden in the player app. */
-const PENGUIN_LINES = ['A penguin! Act natural.', 'Penguins are never suspects. Probably.', 'This penguin saw everything. It is saying nothing.', 'Penguin spotted. It has a spoon.', 'All five penguins! You are now Penguin Royalty. Show HQ for glory.'];
+/* Secret penguins (for Esther 🐧, the Penguin Queen) and Lana Banana. */
+const PENGUIN_LINES = ['A penguin! Act natural.', 'Penguins are never suspects. Probably.', 'This penguin saw everything. It is saying nothing.', 'Penguin spotted. It has a spoon.'];
+const isQueen = () => /esther/i.test(window.AGENT_NAME || '') && /🐧/.test(window.AGENT_NAME || '');
+const penguinsFound = () => { try { return JSON.parse(store.get('penguins') || '[]'); } catch (x) { return []; } };
 function penguin(n, style){
   return el('span', { 'aria-hidden':'true', style:'cursor:pointer;opacity:.13;font-size:15px;user-select:none;' + (style || ''), text:'🐧', on:{ click: e => {
-    e.stopPropagation(); let f = []; try { f = JSON.parse(store.get('penguins') || '[]'); } catch (x) {}
+    e.stopPropagation(); const f = penguinsFound();
     if (f.indexOf(n) < 0) f.push(n); store.set('penguins', JSON.stringify(f));
     e.target.style.opacity = '1'; e.target.style.transform = 'scale(1.6)';
-    const esther = /🐧/.test(document.title + ' ' + (window.AGENT_NAME || ''));
-    toast('🐧 ' + f.length + ' of 5 · ' + (f.length >= 5 ? PENGUIN_LINES[4] : PENGUIN_LINES[f.length - 1]) + (esther && f.length >= 5 ? ' Esther, they bow to you.' : ''), 4000);
+    if (f.length < 5) return toast('🐧 ' + f.length + ' of 5 · ' + PENGUIN_LINES[f.length - 1], 4000);
+    if (isQueen()) { toast('👑🐧 All hail the Penguin Queen! You found your whole colony. Your subjects now owe you snacks.', 6000); if (window.EGG) window.EGG('penguins'); }
+    else { toast('🐧 5 of 5! You have been summoned for penguin duty. Check your Mission tab.', 5000); if (window.REFRESH) window.REFRESH(); }
   } } });
+}
+function penguinDutyCard(eggs){
+  if (penguinsFound().length < 5 || /penguins/.test(eggs || '') || isQueen()) return null;
+  return el('div', { class:'card hi' }, [el('div', { class:'label', text:'🐧 Penguin duty' }),
+    el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) demands tribute: pay her a compliment, or fetch her a drink or a snack. Then claim your bonus points.' }),
+    el('button', { class:'b-amber', style:'margin-top:10px', text:'Done, Your Majesty 👑', on:{ click: () => window.EGG && window.EGG('penguins') } })]);
 }
 function lana(){
   return el('span', { 'aria-hidden':'true', style:'cursor:pointer;opacity:.1;font-size:13px;user-select:none', text:'🐒', on:{ click: e => {
-    e.target.style.opacity = '1'; e.target.textContent = '🐒🍌'; store.set('lana', '1');
+    e.target.style.opacity = '1'; e.target.textContent = '🐒🍌';
     toast(['You found Lana Banana! 🍌 She is not a suspect. She is the mastermind.', 'Lana Banana says: trust nobody. Except Lana.', 'Lana Banana has seen your target. She will not tell.'][Math.floor(Math.random() * 3)], 4500);
+    if (window.EGG) setTimeout(() => window.EGG('lana'), 1500);
   } } });
 }
 function mediaLabel(k, i){ return ({ photo:'📷 Photo', video:'🎥 Video', 'voice note':'🎙️ Voice note', audio:'🎧 Audio' }[k] || '📎 File') + ' ' + (i + 1); }
@@ -310,7 +320,7 @@ function Agent(code){
       el('div', {}, [el('div', { class:'label', text:'Status' }), el('div', { class:'big ' + (dead ? 'ghost' : 'alive'), text: dead ? (S.status === 'Left' ? 'Left' : '👻 Ghost') : 'Alive' })]),
       el('div', { class:'stat' }, [el('b', { text:String(S.points) }), 'points']), el('div', { class:'stat' }, [el('b', { text:String(S.kills) }), 'kills'])]),
       dead && S.killedBy ? el('div', { class:'hint', text:'Got by ' + S.killedBy + '. Your status is secret: lie freely.' }) : null]));
-    if (S.day) out.push(el('div', { class:'card' }, [el('div', { class:'label', text:S.day.name + ' · changes at midnight' }),
+    if (S.day) out.push(el('div', { class:'card' }, [el('div', { class:'label', text:S.day.name + (S.day.endsAt ? ' · changes ' + fmtTime(S.day.endsAt) : '') }),
       el('div', { style:'margin-top:6px' }, [el('span', { class:'pill a', text:'+' + S.pts.weapon + ' pts' }), ' Surprise weapon: ', el('b', { text:S.day.weapon || 'none today' })]),
       el('div', { style:'margin-top:8px' }, [el('span', { class:'pill a', text:'+' + S.pts.bounty + ' pts' }), ' Kill line: ', el('b', { text:S.day.bounty || 'none today' })]),
       el('div', { class:'hint', text:'Spoons and straws always work. A kill is worth ' + S.pts.kill + ' points.' })]));
@@ -332,6 +342,7 @@ function Agent(code){
     if (S.whatsapp) acts.appendChild(el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' reporting: '), target:'_blank', text:'💬 WhatsApp Jaq instead' }));
     out.push(acts);
     out.push(installCard());
+    const duty = penguinDutyCard(S.eggs); if (duty) out.unshift(duty);
     out.push(el('div', { class:'center', style:'margin-top:4px' }, [lana()]));
     return out;
   }
@@ -389,6 +400,11 @@ function Agent(code){
       send, el('button', { class:'b-ghost', text:'Later (it stays on your list)', on:{ click: () => { form = null; render(); } } }),
       S.whatsapp ? el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' report (' + form.role + '): '), target:'_blank', text:'💬 Big video? WhatsApp it' }) : null]);
   }
+  window.REFRESH = () => { if (S && !form) render(); };
+  window.EGG = async kind => {
+    if (!S || S.phase === 'before' || (S.eggs || '').split(',').indexOf(kind) > -1) return;
+    try { S = await api('egg', { c: code, kind }); store.set('st_' + code, JSON.stringify(S)); if (!form) render(); toast(kind === 'lana' ? '🍌 Lana Banana gave you secret bonus points!' : '👑 The Penguin Queen is pleased. Bonus points added!', 4500); } catch (e) {}
+  };
   try { const c = JSON.parse(store.get('st_' + code) || 'null'); if (c && c.name) { S = c; render(); } } catch (e) {}
   load(!!S); timer = setInterval(() => { if (!form && !ARMED && tab !== 'wall' && document.visibilityState === 'visible') load(true); }, 20000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !form) load(true); });
@@ -489,7 +505,7 @@ function Control(code){
     paintSlicer();
     function paint(){
       list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.points - a.points).map(p => {
-        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + ' ', el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') })])]);
+        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + ' ', el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
         d.append(el('div', { class:'meta', style:'margin-top:8px', text: p.status === 'Alive' ? 'Target: ' + (p.target || '-') : (p.killedBy ? 'Got by ' + p.killedBy + ' · ' + fmtTime(p.diedAt) : '') }));
         if (p.link) d.append(el('button', { class:'b-small', text:'Copy link', on:{ click: () => copy(p.link) } }), el('a', { class:'btn b-small b-green', target:'_blank', href: waLink(p.phone, 'Howdy Agent ' + p.name + '! Your secret Assassins app. Keep it secret, add it to your home screen: ' + p.link), text:'💬 Send link' }));
         if (p.status === 'Alive') d.append(el('div', { class:'row' }, [twoTap('Rule them out (kill)', 'Tap again: ' + p.name + ' is dead', 'b-red b-small', () => act('adminConfirm', { victim:p.name }, 'Done')), twoTap('Left early', 'Tap again: remove ' + p.name, 'b-dark b-small', () => act('adminLeft', { name:p.name }, 'Removed. Target passed on.'))]));
@@ -506,7 +522,7 @@ function Control(code){
     const owed = D.reports.filter(r => r.status === 'Owed').length;
     const nudge = r => waLink(P(r.player).phone, 'Agent ' + r.player + ', HQ is still waiting for your report (' + r.role + '). Open your app: ' + (P(r.player).link || ''));
     const local = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
-    const weapons = ['Spoon', 'Straw'].concat(D.days.filter(d => d.weapon && d.start <= Date.now()).map(d => d.weapon));
+    const weapons = ['Spoon', 'Straw'].concat(D.days.filter(d => d.weapon && d.start <= Date.now()).map(d => d.weapon)).filter((x, i, a) => a.indexOf(x) === i);
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Murders, latest first' }), el('div', { class:'hint', text: owed + ' report' + (owed === 1 ? '' : 's') + ' still owed. Tap a button to read a report, or nudge if it is missing.' })]));
     const kills = D.kills.filter(k => k.status === 'Confirmed').sort((a, b) => b.at - a.at);
     if (!kills.length) w.append(el('div', { class:'card hint', text:'No murders yet.' }));
