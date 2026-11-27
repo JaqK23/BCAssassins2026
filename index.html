@@ -123,12 +123,18 @@ async function api(a, data){
   if (j.err) throw new Error(j.err.replace(/^Exception: /, ''));
   return j.ok;
 }
+let ARMED = 0;   // while a button waits for its second tap (or is working), auto-refresh pauses
 function twoTap(label, armed, cls, fn){
   const b = el('button', { class: cls, text: label });
   b.addEventListener('click', () => {
-    if (b.classList.contains('armed')) { b.disabled = true; Promise.resolve(fn()).finally(() => { b.disabled = false; b.classList.remove('armed'); b.textContent = label; }); return; }
-    b.classList.add('armed'); b.textContent = armed;
-    setTimeout(() => { if (!b.disabled) { b.classList.remove('armed'); b.textContent = label; } }, 4000);
+    if (b.disabled) return;
+    if (b.classList.contains('armed')) {
+      b.disabled = true; b.textContent = 'Working…';
+      Promise.resolve(fn()).finally(() => { ARMED = Math.max(0, ARMED - 1); b.disabled = false; b.classList.remove('armed'); b.textContent = label; });
+      return;
+    }
+    ARMED++; b.classList.add('armed'); b.textContent = '👉 ' + armed;
+    setTimeout(() => { if (!b.disabled && b.classList.contains('armed')) { ARMED = Math.max(0, ARMED - 1); b.classList.remove('armed'); b.textContent = label; } }, 6000);
   });
   return b;
 }
@@ -361,7 +367,7 @@ function Agent(code){
       send, el('button', { class:'b-ghost', text:'Later (it stays on your list)', on:{ click: () => { form = null; render(); } } }),
       S.whatsapp ? el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' report (' + form.role + '): '), target:'_blank', text:'💬 Big video? WhatsApp it' }) : null]);
   }
-  load(); timer = setInterval(() => { if (!form && document.visibilityState === 'visible') load(true); }, 20000);
+  load(); timer = setInterval(() => { if (!form && !ARMED && document.visibilityState === 'visible') load(true); }, 20000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !form) load(true); });
 }
 
@@ -396,7 +402,7 @@ function Control(code){
   let D = null, tab = store.get('ctab') || 'live', editing = false, q = '';
   const root = $('root');
   async function load(){ try { D = await api('admin', { c: code }); if (!editing) render(); } catch (e) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message })])); } }
-  async function act(a, data, ok){ try { D = await api(a, Object.assign({ c: code }, data || {})); render(); if (ok) toast(ok); } catch (e) { toast(e.message, 5000); } }
+  async function act(a, data, ok){ try { D = await api(a, Object.assign({ c: code }, data || {})); ARMED = 0; render(); if (ok) toast(ok); } catch (e) { toast('⚠️ ' + e.message, 8000); } }
   const P = n => D.players.find(p => p.name === n) || {};
   function render(){
     const tabsDef = [['live','📡','Live'],['circle','🔁','Circle'],['players','🕵️','Agents'],['reports','📝','Reports'],['wall','💬','Wall'],['show','🎬','Show']];
@@ -415,7 +421,7 @@ function Control(code){
     pend.forEach(k => rc.appendChild(el('div', { style:'margin-top:10px' }, [
       el('b', { text:k.assassin + ' → ' + k.victim }), ' ', el('span', { class:'pill ' + (k.status === 'Disputed' ? 'r' : 'a'), text: k.status === 'Disputed' ? 'DISPUTED' : 'waiting for victim' }),
       el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || '?') + (k.bounty === 'Yes' ? ' · bounty claimed' : '') }),
-      el('div', { class:'row' }, [twoTap('✔ Kill stands', 'Tap again', 'b-red b-small', () => act('adminConfirm', { victim:k.victim }, 'Confirmed')), twoTap('✖ Reject', 'Tap again', 'b-dark b-small', () => act('adminReject', { id:k.id }, 'Rejected'))])])));
+      el('div', { class:'row' }, [twoTap('✔ Kill stands', 'Tap again to confirm kill', 'b-red b-small', () => act('adminConfirm', { victim:k.victim }, 'Confirmed')), twoTap('✖ Reject', 'Tap again to reject', 'b-dark b-small', () => act('adminReject', { id:k.id }, 'Rejected'))])])));
     w.append(rc);
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Latest' }), el('div', { class:'list' }, D.log.slice(0, 25).map(l => el('div', {}, [el('span', { class:'meta', text: fmtTime(l.time) + ' · ' + l.who + ' ' }), l.what])))]));
     if (D.who === 'Jaq') w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Danger zone' }), twoTap('End the game now', 'Tap again: END IT', 'b-red', () => act('adminEndNow', {}, 'Game over')), el('button', { class:'b-ghost', text:'Run stress test (25 fake players at once)', on:{ click: () => stressTest(code, D) } })]));
@@ -499,7 +505,7 @@ function Control(code){
       w.append(card);
     });
   }
-  load(); setInterval(() => { if (document.visibilityState === 'visible' && !editing) load(); }, 15000);
+  load(); setInterval(() => { if (document.visibilityState === 'visible' && !editing && !ARMED) load(); }, 15000);
 }
 
 /* Stress test: hammers the API like 25 phones at once (wall posts go to a hidden test question). */
