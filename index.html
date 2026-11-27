@@ -420,6 +420,14 @@ function Agent(code){
 }
 
 /* ================= WALL (players + guests) ================= */
+function wordCloud(posts){
+  const groups = {}; posts.forEach(x => { const k = x.text.toLowerCase(); (groups[k] = groups[k] || { text:x.text, n:0 }).n++; });
+  const hash = t => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
+  const cols = ['var(--gold)', '#f4ecdf', '#e07a5f', '#81b29a', '#f2cc8f', '#c9a0dc'];
+  const words = Object.values(groups).sort((a, b) => hash(a.text) - hash(b.text)).map(g => { const h = hash(g.text);
+    return el('span', { title: g.n > 1 ? g.n + ' times' : '', style:'display:inline-block;margin:6px 10px;line-height:1.1;font-weight:' + (g.n > 1 ? 800 : 600) + ';font-size:' + (15 + Math.min(g.n - 1, 5) * 6 + h % 7) + 'px;color:' + cols[h % cols.length] + ';transform:rotate(' + ((h >> 3) % 11 - 5) + 'deg)', text:g.text }); });
+  return el('div', { style:'text-align:center;padding:8px 0;min-height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center' }, words);
+}
 function wallView(code, info, refresh, setTimer, guestId){
   const outer = el('div'), feed = el('div', { class:'card', style:'position:relative' }), bar = el('div', { class:'card', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
   outer.append(feed, bar);
@@ -428,13 +436,8 @@ function wallView(code, info, refresh, setTimer, guestId){
     if (!posts) return;
     const top = posts.length ? posts[0].id : 0;
     if (top === lastTop && !first) return; lastTop = top;
-    const head = el('div', { class:'label', text: info && info.q ? '💬 ' + info.q : '💬 The wall · anonymous' });
-    const groups = {}; posts.forEach(x => { const k = x.text.toLowerCase(); (groups[k] = groups[k] || { text:x.text, n:0, id:x.id }).n++; });
-    const hash = t => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
-    const cols = ['var(--gold)', '#f4ecdf', '#e07a5f', '#81b29a', '#f2cc8f', '#c9a0dc'];
-    const words = Object.values(groups).sort((a, b) => hash(a.text) - hash(b.text)).map(g => { const h = hash(g.text);
-      return el('span', { title: g.n > 1 ? g.n + ' times' : '', style:'display:inline-block;margin:6px 10px;line-height:1.1;font-weight:' + (g.n > 1 ? 800 : 600) + ';font-size:' + (15 + Math.min(g.n - 1, 5) * 6 + h % 7) + 'px;color:' + cols[h % cols.length] + ';transform:rotate(' + ((h >> 3) % 11 - 5) + 'deg)', text:g.text }); });
-    feed.replaceChildren(penguin(4, 'position:absolute;left:10px;bottom:6px'), head, posts.length ? el('div', { style:'text-align:center;padding:8px 0;min-height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center' }, words)
+    const head = el('div', { class:'label', text: info && info.q ? '💬 ' + info.q : '💬 Today\'s wall · anonymous · fresh every midnight' });
+    feed.replaceChildren(penguin(4, 'position:absolute;left:10px;bottom:6px'), head, posts.length ? wordCloud(posts)
       : el('div', { class:'hint', text: info && info.mode === 'off' ? 'The wall is closed right now.' : 'Nothing yet. Be the first.' }));
     first = false;
   }
@@ -475,6 +478,7 @@ function Control(code){
     const tabsDef = [['live','📡','Live'],['circle','🔁','Circle'],['players','🕵️','Agents'],['reports','📝','Reports'],['wall','💬','Wall'],['show','🎬','Show']];
     const w = el('div', { class:'wrap' }, [el('header', { class:'top' }, [el('div', { class:'sub', text:'HQ · ' + D.who }), el('h1', { class:'west', text:'Control Room' })])]);
     ({ live, circle, players, reports, wall, show })[tab](w);
+    if (tab === 'live') { const ic = installCard(); if (ic) w.append(ic); }
     root.replaceChildren(w, el('nav', { class:'tabs' }, tabsDef.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { tab = k; store.set('ctab', k); render(); window.scrollTo(0,0); } } }, [el('span', { class:'i', text:i }), l]))));
   }
   function live(w){
@@ -575,12 +579,18 @@ function Control(code){
       r.spoken ? el('span', { class:'pill', text:'🎤 Spoken, auto-transcribed' }) : null, el('div', { style:'white-space:pre-wrap', text:r.story }), el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text: mediaLabel((r.kinds || [])[i], i) })))])))]));
   }
   function wall(w){
-    const m = D.wall.mode;
+    const m = D.wall.mode, cur = D.wallPosts.filter(p => p.key === D.wall.key), live = cur.filter(p => !p.hidden);
+    const topic = D.wall.daily ? 'Daily wall: ' + D.wall.key.replace(/^day:/, '') + ' (fresh at midnight)' : 'Presentation: ' + (D.wall.q || 'this slide');
     w.append(el('div', { class:'card ' + (m === 'open' ? '' : 'bad') }, [el('div', { class:'label', text:'Live wall: ' + m.toUpperCase() + (m === 'paused' ? ' until ' + fmtTime(D.wall.pauseUntil) : '') }),
-      el('div', { class:'hint', text:'Current question: ' + (D.wall.q || '-') }),
-      el('div', { class:'row' }, [el('button', { class:'b-green', text:'Open', on:{ click: () => act('adminWall', { mode:'open' }, 'Wall open') } }), el('button', { class:'b-amber', text:'⏸ Timeout 2 min', on:{ click: () => act('adminWall', { mode:'pause', minutes:2 }, 'Timeout!') } })]),
-      el('button', { class:'b-red', text:'⛔ OFF (clears the screen)', on:{ click: () => act('adminWall', { mode:'off' }, 'Wall off') } })]));
-    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Latest posts (names only visible here)' }), el('div', { class:'list' }, D.wallPosts.map(p => el('div', { style: p.hidden ? 'opacity:.4' : '' }, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · ' + fmtTime(p.time) }),
+      el('div', { class:'hint', text:topic }),
+      el('div', { class:'row' }, [el('button', { class:'b-green', text:'Open', on:{ click: () => act('adminWall', { mode:'open' }, 'Wall open') } }), el('button', { class:'b-amber', text:'⏸ Timeout 2 min', on:{ click: () => act('adminWall', { mode:'pause', minutes:2 }, 'Timeout! Pick the post to remove.') } })]),
+      el('button', { class:'b-red', text:'⛔ OFF (clears the screen)', on:{ click: () => act('adminWall', { mode:'off' }, 'Wall off') } }),
+      D.wall.daily ? null : el('button', { class:'b-dark', text:'↩️ Back to the daily wall', on:{ click: () => act('adminWall', { mode:'daily' }, 'Daily wall back') } })]));
+    if (m === 'paused') w.append(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⏸ Timeout: which post goes?' }), el('div', { class:'hint', text:'Tap one to remove it. The wall reopens straight away.' }),
+      el('div', { class:'list' }, live.slice(0, 25).map(p => el('div', {}, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · ' + fmtTime(p.time) }),
+        el('button', { class:'b-small b-red', text:'Remove this one', on:{ click: async () => { await act('adminHidePost', { id:p.id }); act('adminWall', { mode:'open' }, 'Removed. Wall open again.'); } } })])))]));
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'💬 What players see (' + live.length + ')' }), live.length ? wordCloud(live) : el('div', { class:'hint', text:'Nothing yet.' })]));
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Posts on this wall (names only visible here)' }), el('div', { class:'list' }, cur.slice(0, 60).map(p => el('div', { style: p.hidden ? 'opacity:.4' : '' }, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · ' + fmtTime(p.time) }),
       p.hidden ? el('span', { class:'pill r', text:'hidden' }) : el('button', { class:'b-small b-red', text:'Hide', on:{ click: () => act('adminHidePost', { id:p.id }, 'Hidden') } })])))]));
     w.append(el('div', { class:'card whisper' }, [el('div', { class:'label', text:'👻 Ghost whispers' }), el('div', { class:'list' }, D.whispers.map(x => el('div', { style: x.hidden ? 'opacity:.4' : '' }, [el('b', { text:'"' + x.text + '"' }), el('div', { class:'meta', text:x.from + ' → ' + x.to + ' · ' + fmtTime(x.time) }),
       x.hidden ? null : el('button', { class:'b-small b-dark', text:'Hide', on:{ click: () => act('adminHideWhisper', { row:x.row }, 'Hidden') } })])))]));
