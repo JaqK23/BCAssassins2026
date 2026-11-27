@@ -462,7 +462,8 @@ function Control(code){
     D.kills.filter(k => k.status === 'Confirmed').forEach(k => {
       const ov = el('input', { value:k.override, placeholder:'auto', inputmode:'numeric', style:'width:90px;display:inline-block;padding:8px', on:{ focus: () => editing = true, blur: e => { editing = false; if (e.target.value !== k.override) act('adminBonus', { id:k.id, field:'override', value:e.target.value }, 'Points set'); } } });
       kc.append(el('div', { style:'padding:10px 0;border-bottom:1px solid var(--line)' }, [el('b', { text:k.assassin + ' → ' + k.victim }), el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || 'weapon?') + (k.weaponBonus ? ' ⭐' : '') + ' · ' + k.points + ' pts' }),
-        el('label', { class:'check' }, [el('input', { type:'checkbox', checked: k.bounty === 'Yes', on:{ change: e => act('adminBonus', { id:k.id, field:'bounty', value:e.target.checked }, 'Bounty updated') } }), el('span', { text:'Kill line said (bonus)' })]),
+        el('label', { class:'check' }, [el('input', { type:'checkbox', checked: k.weaponBonus, on:{ change: e => act('adminBonus', { id:k.id, field:'weapon', value:e.target.checked }, 'Weapon bonus updated') } }), el('span', { text:'Surprise weapon used (bonus)' })]),
+        el('label', { class:'check' }, [el('input', { type:'checkbox', checked: k.bounty === 'Yes', on:{ change: e => act('adminBonus', { id:k.id, field:'bounty', value:e.target.checked }, 'Kill line updated') } }), el('span', { text:'Kill line said (bonus)' })]),
         el('div', { class:'meta' }, ['Points override: ', ov])]));
     });
     w.append(kc);
