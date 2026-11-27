@@ -141,6 +141,23 @@ function twoTap(label, armed, cls, fn){
 function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
   return (d ? d + 'd ' : '') + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0'); }
 function fmtTime(t, tz){ if (!t) return ''; return new Date(t).toLocaleString('en-US', { weekday:'short', hour:'numeric', minute:'2-digit', timeZone: tz || 'America/Denver' }); }
+/* Secret penguins (for Esther 🐧). Five hidden in the player app. */
+const PENGUIN_LINES = ['A penguin! Act natural.', 'Penguins are never suspects. Probably.', 'This penguin saw everything. It is saying nothing.', 'Penguin spotted. It has a spoon.', 'All five penguins! You are now Penguin Royalty. Show HQ for glory.'];
+function penguin(n, style){
+  return el('span', { 'aria-hidden':'true', style:'cursor:pointer;opacity:.13;font-size:15px;user-select:none;' + (style || ''), text:'🐧', on:{ click: e => {
+    e.stopPropagation(); let f = []; try { f = JSON.parse(store.get('penguins') || '[]'); } catch (x) {}
+    if (f.indexOf(n) < 0) f.push(n); store.set('penguins', JSON.stringify(f));
+    e.target.style.opacity = '1'; e.target.style.transform = 'scale(1.6)';
+    const esther = /🐧/.test(document.title + ' ' + (window.AGENT_NAME || ''));
+    toast('🐧 ' + f.length + ' of 5 · ' + (f.length >= 5 ? PENGUIN_LINES[4] : PENGUIN_LINES[f.length - 1]) + (esther && f.length >= 5 ? ' Esther, they bow to you.' : ''), 4000);
+  } } });
+}
+function lana(){
+  return el('span', { 'aria-hidden':'true', style:'cursor:pointer;opacity:.1;font-size:13px;user-select:none', text:'🐒', on:{ click: e => {
+    e.target.style.opacity = '1'; e.target.textContent = '🐒🍌'; store.set('lana', '1');
+    toast(['You found Lana Banana! 🍌 She is not a suspect. She is the mastermind.', 'Lana Banana says: trust nobody. Except Lana.', 'Lana Banana has seen your target. She will not tell.'][Math.floor(Math.random() * 3)], 4500);
+  } } });
+}
 function mediaLabel(k, i){ return ({ photo:'📷 Photo', video:'🎥 Video', 'voice note':'🎙️ Voice note', audio:'🎧 Audio' }[k] || '📎 File') + ' ' + (i + 1); }
 function waLink(phone, text){ return 'https://wa.me/' + (phone || '') + '?text=' + encodeURIComponent(text); }
 function safeUrl(u){ return /^https:\/\//.test(u || '') ? u : ''; }
@@ -242,7 +259,8 @@ function Agent(code){
     catch (e) { toast(e.message, 5000); }
   }
   function header(){
-    return el('header', { class:'top' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:'Agent ' + S.name })]);
+    window.AGENT_NAME = S.name;
+    return el('header', { class:'top', style:'position:relative' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:'Agent ' + S.name }), penguin(1, 'position:absolute;right:2px;bottom:4px')]);
   }
   function tabs(){
     const t = [['mission','🎯','Mission'],['wall','💬','Wall'],['rules','📜','Rules']];
@@ -262,7 +280,7 @@ function Agent(code){
     return [el('div', { class:'card' }, [el('div', { class:'label', text:'The rules' }),
       el('div', { class:'list' }, S.rules.map(r => el('div', {}, [el('b', { text:r.h }), el('div', { text:r.t })])))]),
       S.whatsapp ? el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' here: '), target:'_blank', text:'💬 Message Jaq on WhatsApp' }) : null,
-      el('div', { class:'hint center', text:'Your code: ' + code + ' · keep it secret' })];
+      el('div', { class:'hint center' }, ['Your code: ' + code + ' · keep it secret ', penguin(2)])];
   }
   function missionView(){
     const out = [];
@@ -273,6 +291,7 @@ function Agent(code){
       out.push(el('div', { class:'card hi center' }, [el('div', { class:'label', text:'Your target is revealed in' }), cd, el('div', { class:'hint', text:'Midnight, Vegas time, Wednesday night. Keep this app handy.' })]));
       out.push(installCard());
       out.push(el('div', { class:'card' }, [el('div', { class:'label', text:'While you wait' }), el('div', { text:'Read the rules (tab below). Collect spoons and straws. Trust nobody.' })]));
+      out.push(el('div', { class:'center', style:'margin-top:4px' }, [penguin(5)]));
       return out;
     }
     if (S.winner) out.push(el('div', { class:'card hi center' }, [el('div', { class:'big west', text:'🏆 Last agent standing' }), el('p', { text:'Tell nobody. Or everybody. Your call.' })]));
@@ -313,6 +332,7 @@ function Agent(code){
     if (S.whatsapp) acts.appendChild(el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' reporting: '), target:'_blank', text:'💬 WhatsApp Jaq instead' }));
     out.push(acts);
     out.push(installCard());
+    out.push(el('div', { class:'center', style:'margin-top:4px' }, [lana()]));
     return out;
   }
   function claimSheet(){
@@ -330,7 +350,7 @@ function Agent(code){
   function whisperSheet(){
     const to = el('select', {}, [el('option', { value:'', text:'Whisper to a living agent…' })].concat(S.whisperTo.map(n => el('option', { value:n, text:n }))));
     const txt = el('textarea', { maxlength:200, placeholder:'One anonymous message. True or a lie. Max 200 characters.' });
-    const box = el('div', { class:'card whisper' }, [el('div', { class:'label', text:'👻 Ghost whisper (one only)' }), to, el('div', { style:'height:10px' }), txt,
+    const box = el('div', { class:'card whisper', style:'position:relative' }, [penguin(5, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'👻 Ghost whisper (one only)' }), to, el('div', { style:'height:10px' }), txt,
       twoTap('Send it into the night', 'Tap again: send (no take-backs)', 'b-dark', () => act('whisper', { to: to.value, text: txt.value }, 'Whisper sent. Spooky.')),
       el('button', { class:'b-ghost', text:'Cancel', on:{ click: render } })]);
     const w = $('root').querySelector('.wrap'); w.replaceChildren(w.firstChild, box);
@@ -359,7 +379,7 @@ function Agent(code){
       await act('report', { id: form.id, f }, 'Report received. Thank you, Agent.');
       send.disabled = false; send.textContent = '📨 Send to HQ';
     });
-    return el('div', { class:'card' }, [el('div', { class:'label', text:'Incident report' }), el('div', { class:'big west', style:'font-size:22px', text:form.role }),
+    return el('div', { class:'card', style:'position:relative' }, [penguin(3, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'Incident report' }), el('div', { class:'big west', style:'font-size:22px', text:form.role }),
       el('label', { text:'When? (change it if it was earlier)' }), when, el('label', { text:'Where?' }), where,
       killer ? el('label', { text:'Weapon (for bonus points)' }) : null, killer ? weapon : null,
       killer && S.day && S.day.bounty ? el('label', { class:'check' }, [bounty, el('span', { text:'I said the kill line: ' + S.day.bounty })]) : null,
@@ -376,7 +396,7 @@ function Agent(code){
 
 /* ================= WALL (players + guests) ================= */
 function wallView(code, info, refresh, setTimer, guestId){
-  const outer = el('div'), feed = el('div', { class:'card' }), bar = el('div', { class:'card', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
+  const outer = el('div'), feed = el('div', { class:'card', style:'position:relative' }), bar = el('div', { class:'card', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
   outer.append(feed, bar);
   let first = true, lastTop = -1;
   function paintFeed(posts){
@@ -389,7 +409,7 @@ function wallView(code, info, refresh, setTimer, guestId){
     const cols = ['var(--gold)', '#f4ecdf', '#e07a5f', '#81b29a', '#f2cc8f', '#c9a0dc'];
     const words = Object.values(groups).sort((a, b) => hash(a.text) - hash(b.text)).map(g => { const h = hash(g.text);
       return el('span', { title: g.n > 1 ? g.n + ' times' : '', style:'display:inline-block;margin:6px 10px;line-height:1.1;font-weight:' + (g.n > 1 ? 800 : 600) + ';font-size:' + (15 + Math.min(g.n - 1, 5) * 6 + h % 7) + 'px;color:' + cols[h % cols.length] + ';transform:rotate(' + ((h >> 3) % 11 - 5) + 'deg)', text:g.text }); });
-    feed.replaceChildren(head, posts.length ? el('div', { style:'text-align:center;padding:8px 0;min-height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center' }, words)
+    feed.replaceChildren(penguin(4, 'position:absolute;left:10px;bottom:6px'), head, posts.length ? el('div', { style:'text-align:center;padding:8px 0;min-height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center' }, words)
       : el('div', { class:'hint', text: info && info.mode === 'off' ? 'The wall is closed right now.' : 'Nothing yet. Be the first.' }));
     first = false;
   }
