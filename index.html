@@ -123,7 +123,7 @@ async function api(a, data){
   if (j.err) throw new Error(j.err.replace(/^Exception: /, ''));
   return j.ok;
 }
-let ARMED = 0;   // while a button waits for its second tap (or is working), auto-refresh pauses
+let ARMED = 0, NAV = 0;   // NAV counts the user's own moves, so a slow save never drags them back   // while a button waits for its second tap (or is working), auto-refresh pauses
 function twoTap(label, armed, cls, fn){
   const b = el('button', { class: cls, text: label });
   b.addEventListener('click', () => {
@@ -146,9 +146,11 @@ const PENGUIN_LINES = ['A penguin! Act natural.', 'Penguins are never suspects. 
 const isQueen = () => /esther/i.test(window.AGENT_NAME || '') && /🐧/.test(window.AGENT_NAME || '');
 const penguinsFound = () => { try { return JSON.parse(store.get('penguins') || '[]'); } catch (x) { return []; } };
 function penguin(n, style){
-  return el('span', { 'aria-hidden':'true', style:'cursor:pointer;opacity:.13;font-size:15px;user-select:none;' + (style || ''), text:'🐧', on:{ click: e => {
+  const found = penguinsFound().indexOf(n) > -1;
+  return el('span', { 'aria-hidden':'true', style:'cursor:pointer;font-size:15px;user-select:none;opacity:' + (found ? '.9' : '.13') + ';' + (style || ''), text:'🐧', on:{ click: e => {
     e.stopPropagation(); const f = penguinsFound();
-    if (f.indexOf(n) < 0) f.push(n); store.set('penguins', JSON.stringify(f));
+    if (f.indexOf(n) > -1) return toast('🐧 You already found this one. ' + f.length + ' of 5.' + (f.length < 5 ? ' Keep looking on other screens.' : ''), 3500);
+    f.push(n); store.set('penguins', JSON.stringify(f));
     e.target.style.opacity = '1'; e.target.style.transform = 'scale(1.6)';
     if (f.length < 5) return toast('🐧 ' + f.length + ' of 5 · ' + PENGUIN_LINES[f.length - 1], 4000);
     if (isQueen()) { toast('👑🐧 All hail the Penguin Queen! You found your whole colony. Your subjects now owe you snacks.', 6000); if (window.EGG) window.EGG('penguins'); }
@@ -265,16 +267,21 @@ function Agent(code){
     catch (e) { if (!quiet || !S) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'Unknown agent' }), el('p', { text:e.message }), el('button', { class:'b-dark', text:'Try another code', on:{ click: CodeEntry } })])])); } }
   }
   async function act(a, data, ok){
-    try { S = await api(a, Object.assign({ c: code }, data || {})); form = null; render(); if (ok) toast(ok); }
+    const nav0 = NAV;
+    try {
+      S = await api(a, Object.assign({ c: code }, data || {})); store.set('st_' + code, JSON.stringify(S));
+      if (NAV === nav0) { form = null; render(); }   // only redraw if they haven't moved on to something else
+      if (ok) toast(ok);
+    }
     catch (e) { toast(e.message, 5000); }
   }
   function header(){
     window.AGENT_NAME = S.name;
-    return el('header', { class:'top', style:'position:relative' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:'Agent ' + S.name }), penguin(1, 'position:absolute;right:2px;bottom:4px')]);
+    return el('header', { class:'top', style:'position:relative' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:'Agent ' + S.name })]);
   }
   function tabs(){
     const t = [['mission','🎯','Mission'],['wall','💬','Wall'],['rules','📜','Rules']];
-    return el('nav', { class:'tabs' }, t.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { tab = k; form = null; render(); } } }, [el('span', { class:'i', text:i }), l])));
+    return el('nav', { class:'tabs' }, t.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { NAV++; tab = k; form = null; render(); } } }, [el('span', { class:'i', text:i }), l])));
   }
   function render(){
     clearInterval(wallTimer);
@@ -298,10 +305,9 @@ function Agent(code){
       const cd = el('div', { class:'countdown', text: fmtLeft(S.start - Date.now()) });
       const skew = Date.now() - S.now;
       const iv = setInterval(() => { if (!document.body.contains(cd)) return clearInterval(iv); const left = S.start - (Date.now() - skew); cd.textContent = fmtLeft(left); if (left <= 0) { clearInterval(iv); load(); } }, 1000);
-      out.push(el('div', { class:'card hi center' }, [el('div', { class:'label', text:'Your target is revealed in' }), cd, el('div', { class:'hint', text:'Midnight, Vegas time, Wednesday night. Keep this app handy.' })]));
+      out.push(el('div', { class:'card hi center', style:'position:relative' }, [penguin(5, 'position:absolute;left:14px;bottom:10px'), el('div', { class:'label', text:'Your target is revealed in' }), cd, el('div', { class:'hint', text:'Midnight, Vegas time, Wednesday night. Keep this app handy.' })]));
       out.push(installCard());
-      out.push(el('div', { class:'card' }, [el('div', { class:'label', text:'While you wait' }), el('div', { text:'Read the rules (tab below). Collect spoons and straws. Trust nobody.' })]));
-      out.push(el('div', { class:'center', style:'margin-top:4px' }, [penguin(5)]));
+      out.push(el('div', { class:'card', style:'position:relative' }, [penguin(1, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'While you wait' }), el('div', { text:'Read the rules (tab below). Collect spoons and straws. Trust nobody.' })]));
       return out;
     }
     if (S.winner) out.push(el('div', { class:'card hi center' }, [el('div', { class:'big west', text:'🏆 Last agent standing' }), el('p', { text:'Tell nobody. Or everybody. Your call.' })]));
@@ -315,7 +321,7 @@ function Agent(code){
       twoTap('❌ Lies! I\'m still alive', 'Tap again to dispute', 'b-ghost', () => act('answer', { yes:false }, 'Disputed. Deputy Lianna will rule.'))]));
     if (S.owed.length) {
       const c = el('div', { class:'card bad' }, [el('div', { class:'label', text:'📝 Report' + (S.owed.length > 1 ? 's' : '') + ' wanted' }), el('div', { class:'hint', text:'HQ needs the juicy details for the big reveal. Now or later, but do it.' })]);
-      S.owed.forEach(o => c.appendChild(el('button', { class:'b-amber', text:'Write it: ' + o.role, on:{ click: () => { form = o; render(); } } })));
+      S.owed.forEach(o => c.appendChild(el('button', { class:'b-amber', text:'Write it: ' + o.role, on:{ click: () => { NAV++; form = o; render(); } } })));
       out.push(c);
     }
     S.inbox.forEach(m => out.push(el('div', { class:'card whisper' }, [el('div', { class:'label', text:'👻 Anonymous intel' }), el('div', { class:'q', text:'"' + m.text + '"' }), el('div', { class:'hint', text:'Could be true. Could be a ghost lying. Could be a living agent pretending to be a ghost.' })])));
@@ -324,7 +330,7 @@ function Agent(code){
       el('div', {}, [el('div', { class:'label', text:'Status' }), el('div', { class:'big ' + (dead ? 'ghost' : 'alive'), text: dead ? (S.status === 'Left' ? 'Left' : '👻 Ghost') : 'Alive' })]),
       el('div', { class:'stat' }, [el('b', { text:String(S.points) }), 'points']), el('div', { class:'stat' }, [el('b', { text:String(S.kills) }), 'kills'])]),
       dead && S.killedBy ? el('div', { class:'hint', text:'Got by ' + S.killedBy + '. Your status is secret: lie freely.' }) : null]));
-    if (S.day) out.push(el('div', { class:'card' }, [el('div', { class:'label', text:S.day.name + (S.day.endsAt ? ' · changes ' + fmtTime(S.day.endsAt) : '') }),
+    if (S.day) out.push(el('div', { class:'card', style:'position:relative' }, [penguin(1, 'position:absolute;right:14px;bottom:10px'), el('div', { class:'label', text:S.day.name + (S.day.endsAt ? ' · changes ' + fmtTime(S.day.endsAt) : '') }),
       el('div', { style:'margin-top:6px' }, [el('span', { class:'pill a', text:'+' + S.pts.weapon + ' pts' }), ' Surprise weapon: ', el('b', { text:S.day.weapon || 'none today' })]),
       el('div', { style:'margin-top:8px' }, [el('span', { class:'pill a', text:'+' + S.pts.bounty + ' pts' }), ' Kill lines (each once):']),
       (S.day.lines || []).length ? el('div', {}, S.day.lines.map(l => el('div', { style:'margin:4px 0 0 8px;' + ((S.usedLines || []).indexOf(l) > -1 ? 'text-decoration:line-through;opacity:.5' : ''), text:'“' + l + '”' }))) : el('div', { class:'hint', text:'None today' }),
@@ -343,7 +349,7 @@ function Agent(code){
       acts.appendChild(twoTap('💀 I\'ve been got', 'Tap again: I am really out', 'b-dark', () => act('died', {}, 'RIP. Your target has passed to your killer.')));
     }
     if (S.canWhisper) acts.appendChild(el('button', { class:'b-dark', style:'background:#3b4a5e', text:'👻 Send your ghost whisper', on:{ click: whisperSheet } }));
-    acts.appendChild(el('button', { class:'b-ghost', text:'🕵️ Report a failed attempt or gossip', on:{ click: () => { form = { id:'', role:'Attempt / gossip' }; render(); } } }));
+    acts.appendChild(el('button', { class:'b-ghost', text:'🕵️ Report a failed attempt or gossip', on:{ click: () => { NAV++; form = { id:'', role:'Attempt / gossip' }; render(); } } }));
     if (S.whatsapp) acts.appendChild(el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' reporting: '), target:'_blank', text:'💬 WhatsApp Jaq instead' }));
     out.push(acts);
     out.push(installCard());
@@ -353,7 +359,8 @@ function Agent(code){
   }
   function claimSheet(){
     let weapon = S.weapons[S.weapons.length - 1];
-    const box = el('div', { class:'card hi' }, [el('div', { class:'label', text:'Kill report: ' + S.target }), el('div', { class:'hint', text:'What did you use?' })]);
+    NAV++;
+    const box = el('div', { class:'card hi', style:'position:relative' }, [penguin(5, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'Kill report: ' + S.target }), el('div', { class:'hint', text:'What did you use?' })]);
     const wbtns = S.weapons.map(w => { const b = el('button', { class:'b-small b-dark', text:w + (S.day && w === S.day.weapon ? ' ⭐' : '') , on:{ click: () => { weapon = w; wbtns.forEach(x => x.classList.remove('armed')); b.classList.add('armed'); } } }); return b; });
     wbtns[wbtns.length - 1].classList.add('armed');
     box.append(el('div', {}, wbtns));
@@ -368,6 +375,7 @@ function Agent(code){
     const w = $('root').querySelector('.wrap'); w.replaceChildren(w.firstChild, box); window.scrollTo(0,0);
   }
   function whisperSheet(){
+    NAV++;
     const to = el('select', {}, [el('option', { value:'', text:'Whisper to a living agent…' })].concat(S.whisperTo.map(n => el('option', { value:n, text:n }))));
     const txt = el('textarea', { maxlength:200, placeholder:'One anonymous message. True or a lie. Max 200 characters.' });
     const box = el('div', { class:'card whisper', style:'position:relative' }, [penguin(5, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'👻 Ghost whisper (one only)' }), to, el('div', { style:'height:10px' }), txt,
@@ -406,7 +414,7 @@ function Agent(code){
       el('label', { text:'What happened?' }), story, micButton(story),
       victim ? el('label', { text:'Last words (optional)' }) : null, victim ? lw : null,
       el('label', { text:'Photos, videos, voice notes (25 MB each)' }), files, list, voiceNoteButton(f => add(f, true)),
-      send, el('button', { class:'b-ghost', text:'Later (it stays on your list)', on:{ click: () => { form = null; render(); } } }),
+      send, el('button', { class:'b-ghost', text:'Later (it stays on your list)', on:{ click: () => { NAV++; form = null; render(); } } }),
       S.whatsapp ? el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' report (' + form.role + '): '), target:'_blank', text:'💬 Big video? WhatsApp it' }) : null]);
   }
   window.REFRESH = () => { if (S && !form) render(); };
@@ -469,7 +477,24 @@ function GuestWall(gcode){
 /* ================= CONTROL ROOM (Jaq + Lianna) ================= */
 function Control(code){
   let D = null, tab = store.get('ctab') || 'live', editing = false, q = '';
-  const openRep = {}, openAdj = {}; let agentFilter = 'all';
+  const openRep = {}, openAdj = {}; let agentFilter = 'all', jumpTo = '';
+  function leaderCard(){
+    const body = el('div'), btn = el('button', { class:'b-dark', text:'🏆 Peek at the leaderboard (hides after 8 seconds)' });
+    btn.addEventListener('click', () => {
+      ARMED++; btn.style.display = 'none';
+      const top = D.players.slice().sort((a, b) => b.points - a.points || b.kills - a.kills);
+      body.replaceChildren(el('table', {}, top.map((p, i) => el('tr', {}, [el('td', { text:(i + 1) + '. ' + p.name + (p.status === 'Alive' ? '' : ' 👻') }), el('td', { style:'text-align:right', text:p.points + ' pts · ' + p.kills + 'k' })]))));
+      setTimeout(() => { body.replaceChildren(); btn.style.display = ''; ARMED = Math.max(0, ARMED - 1); }, 8000);
+    });
+    return el('div', { class:'card' }, [el('div', { class:'label', text:'Leaderboard (secret)' }), btn, body]);
+  }
+  function goMurder(victim){
+    const k = D.kills.find(x => x.status === 'Confirmed' && x.victim === victim);
+    if (!k) return toast('No confirmed murder for ' + victim + ' yet.');
+    tab = 'reports'; store.set('ctab', tab); jumpTo = k.id; render();
+    const c = document.getElementById('kill-' + k.id);
+    if (c) { c.scrollIntoView({ block:'center' }); c.style.outline = '2px solid var(--gold)'; setTimeout(() => c.style.outline = '', 2500); }
+  }
   const root = $('root');
   async function load(){ try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!editing) render(); } catch (e) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message })])); } }
   async function act(a, data, ok){ try { D = await api(a, Object.assign({ c: code }, data || {})); ARMED = 0; render(); if (ok) toast(ok); } catch (e) { toast('⚠️ ' + e.message, 8000); } }
@@ -478,7 +503,7 @@ function Control(code){
     const tabsDef = [['live','📡','Live'],['circle','🔁','Circle'],['players','🕵️','Agents'],['reports','📝','Reports'],['wall','💬','Wall'],['show','🎬','Show']];
     const w = el('div', { class:'wrap' }, [el('header', { class:'top' }, [el('div', { class:'sub', text:'HQ · ' + D.who }), el('h1', { class:'west', text:'Control Room' })])]);
     ({ live, circle, players, reports, wall, show })[tab](w);
-    if (tab === 'live') { const ic = installCard(); if (ic) w.append(ic); }
+    if (tab === 'live') { w.append(leaderCard()); const ic = installCard(); if (ic) w.append(ic); }
     root.replaceChildren(w, el('nav', { class:'tabs' }, tabsDef.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { tab = k; store.set('ctab', k); render(); window.scrollTo(0,0); } } }, [el('span', { class:'i', text:i }), l]))));
   }
   function live(w){
@@ -504,7 +529,7 @@ function Control(code){
     if (D.circle.length) { add(); add(); add(); loop.addEventListener('scroll', () => { if (loop.scrollTop + loop.clientHeight > loop.scrollHeight - 200) add(); }); }
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'🔁 The circle (' + D.circle.length + ' alive) · scroll forever' }), D.circle.length ? loop : el('div', { class:'hint', text:'Nobody alive yet (or no targets set).' })]));
     const g = D.players.filter(p => p.status === 'Dead').sort((a, b) => b.diedAt - a.diedAt);
-    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'👻 Ghosts (' + g.length + ') · not witnesses' }), el('div', { class:'list' }, g.map(p => el('div', {}, [el('b', { text:p.name }), el('div', { class:'meta', text:'got by ' + (p.killedBy || '?') + ' · ' + fmtTime(p.diedAt) })])))]));
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'👻 Ghosts (' + g.length + ') · not witnesses' }), el('div', { class:'list' }, g.map(p => el('div', { style:'cursor:pointer', on:{ click: () => goMurder(p.name) } }, [el('b', { text:p.name + ' ›' }), el('div', { class:'meta', text:'got by ' + (p.killedBy || '?') + ' · ' + fmtTime(p.diedAt) + ' · tap for the murder' })])))]));
     const l = D.players.filter(p => p.status === 'Left');
     if (l.length) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Left the game' }), el('div', { text:l.map(p => p.name).join(', ') })]));
   }
@@ -520,6 +545,7 @@ function Control(code){
       list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.points - a.points).map(p => {
         const d = el('details', { class:'card' }, [el('summary', {}, [p.name + ' ', el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
         d.append(el('div', { class:'meta', style:'margin-top:8px', text: p.status === 'Alive' ? 'Target: ' + (p.target || '-') : (p.killedBy ? 'Got by ' + p.killedBy + ' · ' + fmtTime(p.diedAt) : '') }));
+        if (p.status === 'Dead') d.append(el('button', { class:'b-small b-dark', text:'🔪 See their murder', on:{ click: () => goMurder(p.name) } }));
         if (p.link) d.append(el('button', { class:'b-small', text:'Copy link', on:{ click: () => copy(p.link) } }), el('a', { class:'btn b-small b-green', target:'_blank', href: waLink(p.phone, 'Howdy Agent ' + p.name + '! Your secret Assassins app. Keep it secret, add it to your home screen: ' + p.link), text:'💬 Send link' }));
         if (p.status === 'Alive') d.append(el('div', { class:'row' }, [twoTap('Rule them out (kill)', 'Tap again: ' + p.name + ' is dead', 'b-red b-small', () => act('adminConfirm', { victim:p.name }, 'Done')), twoTap('Left early', 'Tap again: remove ' + p.name, 'b-dark b-small', () => act('adminLeft', { name:p.name }, 'Removed. Target passed on.'))]));
         return d;
@@ -561,7 +587,7 @@ function Control(code){
       wsel.value = k.weapon || '';
       const ov = el('input', { value:k.override, placeholder:'auto', inputmode:'numeric', style:'width:80px;display:inline-block;padding:8px', on:{ focus: () => editing = true, blur: e => { editing = false; if (e.target.value !== k.override) act('adminBonus', { id:k.id, field:'override', value:e.target.value }, 'Points set'); } } });
       const tm = el('input', { type:'datetime-local', value: local(k.at), style:'width:auto;display:inline-block;padding:8px', on:{ focus: () => editing = true, blur: e => { editing = false; if (e.target.value && e.target.value !== local(k.at)) act('adminBonus', { id:k.id, field:'time', value: new Date(e.target.value).toISOString() }, 'Time of death changed'); } } });
-      w.append(el('div', { class:'card' }, [
+      w.append(el('div', { class:'card', id:'kill-' + k.id }, [
         el('b', { text:k.assassin + ' 🗡️ ' + k.victim }),
         el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || 'weapon?') + (k.weaponBonus ? ' ⭐' : '') + (k.bounty && k.bounty !== 'No' ? ' · ' + (k.bounty === 'Yes' ? 'kill line ✅' : '“' + k.bounty + '” ✅') : '') + ' · ' + k.points + ' pts' }),
         el('div', {}, [repBtn(kr, 'Killer'), repBtn(vr, 'Victim'), el('button', { class:'b-small b-dark', text:'👻 Last words & whisper', on:{ click: () => show('ghost', ghostView) } })]),
