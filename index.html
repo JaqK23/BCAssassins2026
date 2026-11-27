@@ -306,7 +306,11 @@ function Agent(code){
     }
     if (S.winner) out.push(el('div', { class:'card hi center' }, [el('div', { class:'big west', text:'🏆 Last agent standing' }), el('p', { text:'Tell nobody. Or everybody. Your call.' })]));
     if (S.phase === 'ended') out.push(el('div', { class:'card hi center' }, [el('div', { class:'big west', text:'Game over, partner' }), el('p', { text:'No more kills. File any missing reports, then see you at the presentation.' })]));
-    if (S.claimOnMe) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚠️ Incoming intel' }), el('div', { text:'An agent says they got you. Is it true?' }),
+    if (S.claimOnMe && S.claimOnMe.line) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚠️ Incoming intel' }), el('div', { text:'An agent says they got you, and said “' + S.claimOnMe.line + '” Is it true?' }),
+      twoTap('💀 Yes, and I heard the line', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true, heard:true }, 'RIP. Your target has passed to your killer.')),
+      twoTap('💀 Got me, but no line', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true, heard:false }, 'RIP. No kill line bonus for them.')),
+      twoTap('❌ Lies! I\'m still alive', 'Tap again to dispute', 'b-ghost', () => act('answer', { yes:false }, 'Disputed. Deputy Lianna will rule.'))]));
+    else if (S.claimOnMe) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚠️ Incoming intel' }), el('div', { text:'An agent says they got you. Is it true?' }),
       twoTap('💀 Yes, they got me', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true }, 'RIP. Your target has passed to your killer.')),
       twoTap('❌ Lies! I\'m still alive', 'Tap again to dispute', 'b-ghost', () => act('answer', { yes:false }, 'Disputed. Deputy Lianna will rule.'))]));
     if (S.owed.length) {
@@ -322,7 +326,8 @@ function Agent(code){
       dead && S.killedBy ? el('div', { class:'hint', text:'Got by ' + S.killedBy + '. Your status is secret: lie freely.' }) : null]));
     if (S.day) out.push(el('div', { class:'card' }, [el('div', { class:'label', text:S.day.name + (S.day.endsAt ? ' · changes ' + fmtTime(S.day.endsAt) : '') }),
       el('div', { style:'margin-top:6px' }, [el('span', { class:'pill a', text:'+' + S.pts.weapon + ' pts' }), ' Surprise weapon: ', el('b', { text:S.day.weapon || 'none today' })]),
-      el('div', { style:'margin-top:8px' }, [el('span', { class:'pill a', text:'+' + S.pts.bounty + ' pts' }), ' Kill line: ', el('b', { text:S.day.bounty || 'none today' })]),
+      el('div', { style:'margin-top:8px' }, [el('span', { class:'pill a', text:'+' + S.pts.bounty + ' pts' }), ' Kill lines (each once):']),
+      (S.day.lines || []).length ? el('div', {}, S.day.lines.map(l => el('div', { style:'margin:4px 0 0 8px;' + ((S.usedLines || []).indexOf(l) > -1 ? 'text-decoration:line-through;opacity:.5' : ''), text:'“' + l + '”' }))) : el('div', { class:'hint', text:'None today' }),
       el('div', { class:'hint', text:'Spoons and straws always work. A kill is worth ' + S.pts.kill + ' points.' })]));
     if (!dead && S.target && S.phase === 'live') {
       const r = el('div', { class:'reveal' }, [el('div', { class:'label', text:'Your target · press and hold' }), el('div', { class:'big west', text:S.target })]);
@@ -351,10 +356,14 @@ function Agent(code){
     const box = el('div', { class:'card hi' }, [el('div', { class:'label', text:'Kill report: ' + S.target }), el('div', { class:'hint', text:'What did you use?' })]);
     const wbtns = S.weapons.map(w => { const b = el('button', { class:'b-small b-dark', text:w + (S.day && w === S.day.weapon ? ' ⭐' : '') , on:{ click: () => { weapon = w; wbtns.forEach(x => x.classList.remove('armed')); b.classList.add('armed'); } } }); return b; });
     wbtns[wbtns.length - 1].classList.add('armed');
-    const bounty = el('input', { type:'checkbox' });
     box.append(el('div', {}, wbtns));
-    if (S.day && S.day.bounty) box.append(el('label', { class:'check' }, [bounty, el('span', { text:'I said today\'s kill line: ' + S.day.bounty })]));
-    box.append(twoTap('🗡️ Confirm kill', 'Tap again to send', 'b-red', () => act('claim', { weapon, bounty: bounty.checked }, 'Logged. Waiting for your victim to confirm.')),
+    let line = '';
+    const free = ((S.day && S.day.lines) || []).filter(l => (S.usedLines || []).indexOf(l) < 0);
+    if (free.length) {
+      const lbtns = [''].concat(free).map(l => { const b = el('button', { class:'b-small b-dark' + (l === '' ? ' armed' : ''), text: l ? '“' + l + '”' : 'No line', on:{ click: () => { line = l; lbtns.forEach(x => x.classList.remove('armed')); b.classList.add('armed'); } } }); return b; });
+      box.append(el('div', { class:'hint', style:'margin-top:10px', text:'Did you say a kill line? Your victim will be asked.' }), el('div', {}, lbtns));
+    }
+    box.append(twoTap('🗡️ Confirm kill', 'Tap again to send', 'b-red', () => act('claim', { weapon, bounty: line }, 'Logged. Waiting for your victim to confirm.')),
       el('button', { class:'b-ghost', text:'Cancel', on:{ click: render } }));
     const w = $('root').querySelector('.wrap'); w.replaceChildren(w.firstChild, box); window.scrollTo(0,0);
   }
@@ -374,7 +383,7 @@ function Agent(code){
     const story = el('textarea', { placeholder:'Make it dramatic. Who, what, how. The crowd votes on this!' });
     const lw = el('input', { placeholder:'Optional. Revealed on screen after your death.', maxlength:200 });
     const weapon = el('select', {}, (S.shownWeapons || S.weapons || ['Spoon','Straw']).concat(['Something else']).map(x => el('option', { text:x })));
-    const bounty = el('input', { type:'checkbox' });
+    const bounty = el('select', {}, [el('option', { value:'keep', text:'Kill line: keep what I said when I claimed' }), el('option', { value:'', text:'No kill line' })].concat(((S.day && S.day.lines) || []).map(l => el('option', { value:l, text:'“' + l + '”' }))));
     const files = el('input', { type:'file', multiple:true, accept:'image/*,video/*,audio/*' }), list = el('div', { class:'files' });
     uploads = []; const kinds = [];
     const add = (f, voice) => { const line = el('div', { text:'⏳ ' + f.name }); list.appendChild(line); kinds.push(voice ? 'voice note' : /^image/.test(f.type) ? 'photo' : /^video/.test(f.type) ? 'video' : /^audio/.test(f.type) ? 'audio' : 'file'); uploads.push(uploadFile('upload', code, f, line)); };
@@ -385,7 +394,7 @@ function Agent(code){
       const got = await Promise.all(uploads), media = got.filter(Boolean), mediaKinds = kinds.filter((k, i) => got[i]);
       send.textContent = 'Sending…';
       const f = { when: when.value.replace('T',' '), where: where.value, story: story.value, lastWords: victim ? lw.value : '', media, mediaKinds, spoken: story.dataset.spoken === '1' };
-      if (killer) { f.weapon = weapon.value; f.bounty = bounty.checked; }
+      if (killer) { f.weapon = weapon.value; if (bounty.value !== 'keep') f.bounty = bounty.value; }
       if (whenSet && when.value) f.whenIso = new Date(when.value).toISOString();
       await act('report', { id: form.id, f }, 'Report received. Thank you, Agent.');
       send.disabled = false; send.textContent = '📨 Send to HQ';
@@ -393,7 +402,7 @@ function Agent(code){
     return el('div', { class:'card', style:'position:relative' }, [penguin(3, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'Incident report' }), el('div', { class:'big west', style:'font-size:22px', text:form.role }),
       el('label', { text:'When? (change it if it was earlier)' }), when, el('label', { text:'Where?' }), where,
       killer ? el('label', { text:'Weapon (for bonus points)' }) : null, killer ? weapon : null,
-      killer && S.day && S.day.bounty ? el('label', { class:'check' }, [bounty, el('span', { text:'I said the kill line: ' + S.day.bounty })]) : null,
+      killer && S.day && (S.day.lines || []).length ? el('label', { text:'Kill line' }) : null, killer && S.day && (S.day.lines || []).length ? bounty : null,
       el('label', { text:'What happened?' }), story, micButton(story),
       victim ? el('label', { text:'Last words (optional)' }) : null, victim ? lw : null,
       el('label', { text:'Photos, videos, voice notes (25 MB each)' }), files, list, voiceNoteButton(f => add(f, true)),
@@ -478,7 +487,7 @@ function Control(code){
     if (!pend.length) rc.appendChild(el('div', { class:'hint', text:'Quiet. Too quiet.' }));
     pend.forEach(k => rc.appendChild(el('div', { style:'margin-top:10px' }, [
       el('b', { text:k.assassin + ' → ' + k.victim }), ' ', el('span', { class:'pill ' + (k.status === 'Disputed' ? 'r' : 'a'), text: k.status === 'Disputed' ? 'DISPUTED' : 'waiting for victim' }),
-      el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || '?') + (k.bounty === 'Yes' ? ' · bounty claimed' : '') }),
+      el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || '?') + (k.bounty && k.bounty !== 'No' ? ' · line: ' + (k.bounty === 'Yes' ? '✅' : '“' + k.bounty + '”') : '') }),
       el('div', { class:'row' }, [twoTap('✔ Kill stands', 'Tap again to confirm kill', 'b-red b-small', () => act('adminConfirm', { victim:k.victim }, 'Confirmed')), twoTap('✖ Reject', 'Tap again to reject', 'b-dark b-small', () => act('adminReject', { id:k.id }, 'Rejected'))])])));
     w.append(rc);
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Latest' }), el('div', { class:'list' }, D.log.slice(0, 25).map(l => el('div', {}, [el('span', { class:'meta', text: fmtTime(l.time) + ' · ' + l.who + ' ' }), l.what])))]));
@@ -550,12 +559,12 @@ function Control(code){
       const tm = el('input', { type:'datetime-local', value: local(k.at), style:'width:auto;display:inline-block;padding:8px', on:{ focus: () => editing = true, blur: e => { editing = false; if (e.target.value && e.target.value !== local(k.at)) act('adminBonus', { id:k.id, field:'time', value: new Date(e.target.value).toISOString() }, 'Time of death changed'); } } });
       w.append(el('div', { class:'card' }, [
         el('b', { text:k.assassin + ' 🗡️ ' + k.victim }),
-        el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || 'weapon?') + (k.weaponBonus ? ' ⭐' : '') + (k.bounty === 'Yes' ? ' · kill line ✅' : '') + ' · ' + k.points + ' pts' }),
+        el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || 'weapon?') + (k.weaponBonus ? ' ⭐' : '') + (k.bounty && k.bounty !== 'No' ? ' · ' + (k.bounty === 'Yes' ? 'kill line ✅' : '“' + k.bounty + '” ✅') : '') + ' · ' + k.points + ' pts' }),
         el('div', {}, [repBtn(kr, 'Killer'), repBtn(vr, 'Victim'), el('button', { class:'b-small b-dark', text:'👻 Last words & whisper', on:{ click: () => show('ghost', ghostView) } })]),
         box,
         el('details', { style:'margin-top:10px', open: !!openAdj[k.id], on:{ toggle: e => { openAdj[k.id] = e.target.open; } } }, [el('summary', { class:'meta', text:'Adjust weapon, kill line, points, time' }),
           el('div', { class:'meta', style:'margin-top:8px' }, ['Weapon: ', wsel]),
-          el('label', { class:'check' }, [el('input', { type:'checkbox', checked: k.bounty === 'Yes', on:{ change: e => act('adminBonus', { id:k.id, field:'bounty', value:e.target.checked }, 'Kill line updated') } }), el('span', { text:'Kill line said (bonus)' })]),
+          el('label', { class:'check' }, [el('input', { type:'checkbox', checked: !!k.bounty && k.bounty !== 'No', on:{ change: e => act('adminBonus', { id:k.id, field:'bounty', value:e.target.checked }, 'Kill line updated') } }), el('span', { text:'Kill line said (bonus)' })]),
           el('div', { class:'meta' }, ['Points override: ', ov]),
           el('div', { class:'meta', style:'margin-top:8px' }, ['Time of death (your phone time): ', tm])])]));
       const o = openRep[k.id];
