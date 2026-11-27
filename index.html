@@ -141,6 +141,7 @@ function twoTap(label, armed, cls, fn){
 function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
   return (d ? d + 'd ' : '') + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0'); }
 function fmtTime(t, tz){ if (!t) return ''; return new Date(t).toLocaleString('en-US', { weekday:'short', hour:'numeric', minute:'2-digit', timeZone: tz || 'America/Denver' }); }
+function mediaLabel(k, i){ return ({ photo:'📷 Photo', video:'🎥 Video', 'voice note':'🎙️ Voice note', audio:'🎧 Audio' }[k] || '📎 File') + ' ' + (i + 1); }
 function waLink(phone, text){ return 'https://wa.me/' + (phone || '') + '?text=' + encodeURIComponent(text); }
 function safeUrl(u){ return /^https:\/\//.test(u || '') ? u : ''; }
 function driveImg(u, w){ const m = String(u||'').match(/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/); return m ? 'https://drive.google.com/thumbnail?id=' + (m[1]||m[2]) + '&sz=w' + (w||1600) : safeUrl(u); }
@@ -179,7 +180,7 @@ function micButton(target){
     if (rec) { rec.stop(); return; }
     try {
       rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = false;
-      rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) target.value += (target.value ? ' ' : '') + e.results[i][0].transcript.trim(); };
+      rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { target.value += (target.value ? ' ' : '') + e.results[i][0].transcript.trim(); target.dataset.spoken = '1'; } };
       rec.onerror = () => toast('Mic blocked. Use your keyboard\'s mic key instead.');
       rec.onend = () => { rec = null; b.classList.remove('live'); b.textContent = '🎤 Speak'; };
       rec.start(); b.classList.add('live'); b.textContent = '⏹ Stop';
@@ -344,15 +345,15 @@ function Agent(code){
     const weapon = el('select', {}, (S.shownWeapons || S.weapons || ['Spoon','Straw']).concat(['Something else']).map(x => el('option', { text:x })));
     const bounty = el('input', { type:'checkbox' });
     const files = el('input', { type:'file', multiple:true, accept:'image/*,video/*,audio/*' }), list = el('div', { class:'files' });
-    uploads = [];
-    const add = f => { const line = el('div', { text:'⏳ ' + f.name }); list.appendChild(line); uploads.push(uploadFile('upload', code, f, line)); };
+    uploads = []; const kinds = [];
+    const add = (f, voice) => { const line = el('div', { text:'⏳ ' + f.name }); list.appendChild(line); kinds.push(voice ? 'voice note' : /^image/.test(f.type) ? 'photo' : /^video/.test(f.type) ? 'video' : /^audio/.test(f.type) ? 'audio' : 'file'); uploads.push(uploadFile('upload', code, f, line)); };
     files.addEventListener('change', () => { Array.from(files.files).forEach(add); files.value = ''; });
     const send = el('button', { class:'b-red', text:'📨 Send to HQ' });
     send.addEventListener('click', async () => {
       send.disabled = true; send.textContent = 'Uploading…';
-      const media = (await Promise.all(uploads)).filter(Boolean);
+      const got = await Promise.all(uploads), media = got.filter(Boolean), mediaKinds = kinds.filter((k, i) => got[i]);
       send.textContent = 'Sending…';
-      const f = { when: when.value.replace('T',' '), where: where.value, story: story.value, lastWords: victim ? lw.value : '', media };
+      const f = { when: when.value.replace('T',' '), where: where.value, story: story.value, lastWords: victim ? lw.value : '', media, mediaKinds, spoken: story.dataset.spoken === '1' };
       if (killer) { f.weapon = weapon.value; f.bounty = bounty.checked; }
       if (whenSet && when.value) f.whenIso = new Date(when.value).toISOString();
       await act('report', { id: form.id, f }, 'Report received. Thank you, Agent.');
@@ -364,7 +365,7 @@ function Agent(code){
       killer && S.day && S.day.bounty ? el('label', { class:'check' }, [bounty, el('span', { text:'I said the kill line: ' + S.day.bounty })]) : null,
       el('label', { text:'What happened?' }), story, micButton(story),
       victim ? el('label', { text:'Last words (optional)' }) : null, victim ? lw : null,
-      el('label', { text:'Photos, videos, voice notes (25 MB each)' }), files, list, voiceNoteButton(add),
+      el('label', { text:'Photos, videos, voice notes (25 MB each)' }), files, list, voiceNoteButton(f => add(f, true)),
       send, el('button', { class:'b-ghost', text:'Later (it stays on your list)', on:{ click: () => { form = null; render(); } } }),
       S.whatsapp ? el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' report (' + form.role + '): '), target:'_blank', text:'💬 Big video? WhatsApp it' }) : null]);
   }
@@ -489,8 +490,9 @@ function Control(code){
       const show = (key, make) => { if (openRep[k.id] === key) { delete openRep[k.id]; box.replaceChildren(); } else { openRep[k.id] = key; box.replaceChildren(make()); } };
       const repView = r => el('div', { style:'margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px' }, [
         el('div', { class:'meta', text: r.role + [r.when, r.where].filter(Boolean).map(x => ' · ' + x).join('') }),
+        r.spoken ? el('span', { class:'pill', text:'🎤 Spoken, auto-transcribed' }) : null,
         el('div', { style:'white-space:pre-wrap;margin-top:6px', text: r.story || '(no story written)' }),
-        el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text:'📎 ' + (i + 1) })))]);
+        el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text: mediaLabel((r.kinds || [])[i], i) })))]);
       const ghostView = () => el('div', { style:'margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px' }, [
         el('div', { style:'color:var(--gold);font-style:italic', text: vr && vr.lastWords ? 'Last words: "' + vr.lastWords + '"' : 'No last words yet.' }),
         wh.length ? el('div', {}, wh.map(x => el('div', { style:'margin-top:6px' + (x.hidden ? ';opacity:.4' : '') }, [el('b', { text:'👻 "' + x.text + '"' }), el('div', { class:'meta', text:'Whispered to ' + x.to + ' · ' + fmtTime(x.time) })]))) : el('div', { class:'meta', style:'margin-top:6px', text:'No whisper sent yet.' })]);
@@ -517,7 +519,7 @@ function Control(code){
     });
     const other = D.reports.filter(r => r.status === 'Filed' && !r.kill);
     if (other.length) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Other reports (attempts, gossip)' }), el('div', { class:'list' }, other.map(r => el('div', {}, [el('b', { text:r.player }), ' ', el('span', { class:'meta', text:[r.when, r.where].filter(Boolean).join(' · ') }),
-      el('div', { style:'white-space:pre-wrap', text:r.story }), el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text:'📎 ' + (i + 1) })))])))]));
+      r.spoken ? el('span', { class:'pill', text:'🎤 Spoken, auto-transcribed' }) : null, el('div', { style:'white-space:pre-wrap', text:r.story }), el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text: mediaLabel((r.kinds || [])[i], i) })))])))]));
   }
   function wall(w){
     const m = D.wall.mode;
