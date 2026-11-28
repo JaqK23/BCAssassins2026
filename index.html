@@ -262,18 +262,26 @@ async function fixSub(OS, id){
   if (ps && (!ps.optedIn || !ps.token)) { try { await ps.optIn(); } catch (e) {} }
   return ps ? { optedIn: !!ps.optedIn, token: !!ps.token, sub: ps.id || '' } : {};
 }
-function alertTest(p){ if (p) window.OS_APP = p.app;   // ask the server to send this phone a test alert right now, and show what this phone's subscription looks like
-  return el('button', { class:'b-small b-dark', style:'margin:8px 0 0 6px', text:'🧪 Send me a test alert', on:{ click: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Sending…';
-    let local = ''; try {
-      const base = location.pathname.replace(/[^/]*$/, ''), reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(base + 'push/');
-      const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription().catch(() => null) : null;
-      const OS = window.OneSignal, ps = OS && OS.User && OS.User.PushSubscription;
-      local = ' [This phone: permission ' + (window.Notification ? Notification.permission : 'none') + ', alert worker ' + (reg ? (reg.active ? 'running' : 'installing') : 'MISSING') + ', browser push ' + (sub ? 'yes' : 'NO')
-        + (ps ? ', OneSignal ' + (ps.optedIn ? 'subscribed' : 'NOT subscribed') + (ps.token ? '' : ', no token') : ', OneSignal not loaded') + ']'; } catch (x) { local = ' [check failed: ' + x.message + ']'; }
-    // no browser push: try to get one directly, so we see the browser's own reason (and often fix it)
-    if (/browser push NO/.test(local) && window.CUR && pushOK()) local += ' ' + await forcePush();
-    try { const r = await api(window.CUR && window.CUR.hq ? 'adminPushTest' : 'pushTest', { c: window.CUR && window.CUR.code }); toast((r.msg || 'Sent.') + local, 9000); }
-    catch (x) { toast('Test failed: ' + x.message + local, 9000); } b.disabled = false; b.textContent = '🧪 Send me a test alert'; } } });
+function alertTest(p){ if (p) window.OS_APP = p.app;   // ask the server to send this phone a test alert, and write each step into the card (it survives redraws)
+  const out = el('div', { class:'meta', style:'white-space:pre-wrap;margin-top:6px', text: store.get('alertLog') || '' });
+  const say = t => { const v = (out.textContent ? out.textContent + '\n' : '') + t; out.textContent = v; store.set('alertLog', v); document.querySelectorAll('.alertlog').forEach(x => { x.textContent = v; }); };
+  out.className += ' alertlog';
+  const wait = (pr, ms, what) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' did not answer in ' + ms / 1000 + ' seconds')), ms))]);
+  const b = el('button', { class:'b-small b-dark', style:'margin:8px 0 0 6px', text:'🧪 Send me a test alert', on:{ click: async () => { b.disabled = true; b.textContent = 'Testing…'; out.textContent = ''; store.set('alertLog', '');
+    say('Test ' + new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) + ' (' + (/Chrome/.test(navigator.userAgent) ? (navigator.brave ? 'Brave' : 'Chrome') : 'other browser') + ')');
+    let noPush = false;
+    try {
+      const base = location.pathname.replace(/[^/]*$/, ''), reg = navigator.serviceWorker && await wait(navigator.serviceWorker.getRegistration(base + 'push/'), 8000, 'Alert worker');
+      const sub = reg && reg.pushManager ? await wait(reg.pushManager.getSubscription(), 8000, 'Browser push').catch(() => null) : null;
+      const OS = window.OneSignal, ps = OS && OS.User && OS.User.PushSubscription; noPush = !sub;
+      say('Permission: ' + (window.Notification ? Notification.permission : 'none') + ' · alert worker: ' + (reg ? (reg.active ? 'running' : 'installing') : 'MISSING') + ' · browser push: ' + (sub ? 'yes' : 'NO')
+        + ' · OneSignal: ' + (ps ? (ps.optedIn ? 'subscribed' : 'NOT subscribed') + (ps.token ? '' : ', no token') : 'not loaded'));
+    } catch (x) { say('Phone check failed: ' + x.message); }
+    if (noPush && pushOK()) { say('No browser push, so trying to get one…'); say(await wait(forcePush(), 15000, 'Google push').catch(x => '[' + x.message + ']')); }
+    try { const r = await wait(api(window.CUR && window.CUR.hq ? 'adminPushTest' : 'pushTest', { c: window.CUR && window.CUR.code }), 20000, 'HQ'); say('HQ: ' + (r.msg || 'Sent.')); }
+    catch (x) { say('HQ: ' + x.message); }
+    b.disabled = false; b.textContent = '🧪 Send me a test alert'; } } });
+  return el('span', {}, [b, out]);
 }
 async function forcePush(){
   try {
