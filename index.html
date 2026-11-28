@@ -65,26 +65,35 @@ textarea{min-height:120px}
 .whisper{background:#1f2630;border-color:#56657a}
 details summary{cursor:pointer;font-weight:700}
 /* presenter */
-.pres{position:fixed;inset:0;display:grid;grid-template-columns:2fr 1fr;background:#120e0b}
-.slide{position:relative;padding:4vh 4vw;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at top,#3a2a1b,#1a1410 70%)}
-.slide h1{font-family:Rye,Georgia,serif;font-size:5vw;margin:0 0 2vh;color:var(--gold);line-height:1.1}
-.slide h2{font-family:Rye,Georgia,serif;font-size:3.2vw;margin:0 0 1.5vh;color:var(--gold)}
-.slide p,.slide li{font-size:2vw;line-height:1.35}
-.slide .story{font-size:1.7vw;white-space:pre-wrap;max-height:40vh;overflow:hidden}
-.slide img.cartoon{max-height:46vh;max-width:100%;object-fit:contain;border-radius:12px;align-self:center;margin-bottom:2vh;box-shadow:0 0 40px #000}
-.slide .ev{display:flex;gap:1vw;margin-top:2vh;flex-wrap:wrap}.slide .ev img{height:16vh;border-radius:8px}
-.slide .lw{font-size:2.6vw;color:var(--gold);font-style:italic;margin-top:2vh}
-.slide .num{position:absolute;right:2vw;bottom:2vh;color:var(--dim);font-size:1vw}
-.slide table{font-size:1.8vw;border-collapse:collapse}.slide td{padding:.5vh 1.5vw;border-bottom:1px solid var(--line)}
-.wallp{border-left:2px solid var(--amber);display:flex;flex-direction:column;padding:2.5vh 1.5vw;background:#1a1410;overflow:hidden}
-.wallp .q{font-size:1.8vw;color:var(--gold);margin:0 0 1vh}
-.cloud{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:.6vw .9vw;overflow:hidden}
-.cloud span{display:inline-block;padding:.3vh .6vw;border-radius:8px;background:#2a2019;animation:pop .5s ease-out;cursor:pointer;line-height:1.15}
-@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-.join{font-size:1vw;color:var(--dim);display:flex;gap:1vw;align-items:center;margin-top:1vh}.join #qr img,.join #qr canvas{width:9vw;height:9vw;background:#fff;padding:4px;border-radius:6px}
-.pbar{position:fixed;left:8px;bottom:8px;display:flex;gap:6px;opacity:.15;transition:opacity .2s;z-index:9}.pbar:hover{opacity:1}
-.pbar button{width:auto;margin:0;padding:6px 10px;font-size:12px}
-.paused{position:absolute;inset:auto 0 0 0;background:var(--red);color:#fff;text-align:center;padding:1vh;font-weight:800;font-size:1.2vw}
+.pres{position:fixed;inset:0 0 44px 0;display:grid;grid-template-columns:2fr 1fr;background:#120e0b}
+.slide{--k:1;container-type:size;position:relative;padding:4cqh 4cqw;display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-height:0;background:radial-gradient(ellipse at top,#3a2a1b,#1a1410 70%)}
+.slide h1{font-family:Rye,Georgia,serif;font-size:calc(var(--k)*min(7.5cqw,13cqh));margin:0 0 2cqh;color:var(--gold);line-height:1.1;overflow-wrap:anywhere}
+.slide h2{font-family:Rye,Georgia,serif;font-size:calc(var(--k)*min(5cqw,9cqh));margin:0 0 1.5cqh;color:var(--gold)}
+.slide p,.slide li{font-size:calc(var(--k)*min(3cqw,5.5cqh));line-height:1.35;margin:.6em 0}
+.slide .sm{font-size:calc(var(--k)*min(2.2cqw,4cqh))}
+.slide .xl{font-size:calc(var(--k)*min(4.6cqw,8cqh))}
+.slide .names{font-size:calc(var(--k)*min(3.4cqw,6cqh));line-height:1.4}
+.slide .story{font-size:calc(var(--k)*min(2.6cqw,5cqh));white-space:pre-wrap}
+.slide img.cartoon{max-height:46cqh;max-width:100%;object-fit:contain;border-radius:12px;align-self:center;margin-bottom:2cqh;box-shadow:0 0 40px #000;flex-shrink:1;min-height:0}
+.slide .ev{display:flex;gap:1cqw;margin-top:2cqh;flex-wrap:wrap}.slide .ev img{height:16cqh;border-radius:8px}
+.slide .lw{font-size:calc(var(--k)*min(4cqw,7.5cqh));color:var(--gold);font-style:italic;margin-top:2cqh}
+.slide .num{position:absolute;right:2cqw;bottom:1.5cqh;color:var(--dim);font-size:12px}
+.slide table{font-size:calc(var(--k)*min(2.8cqw,5cqh));border-collapse:collapse}.slide td{padding:.5cqh 1.5cqw;border-bottom:1px solid var(--line)}
+.wallp{container-type:size;border-left:2px solid var(--amber);display:flex;flex-direction:column;padding:2.5cqh 4cqw;background:#1a1410;overflow:hidden;min-height:0}
+.wallp .q{font-size:min(7cqw,5cqh);color:var(--gold);margin:0 0 1cqh}
+.cloud{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:1.5cqw 2.5cqw;overflow:hidden}
+.cloud span{display:inline-block;padding:.3cqh 1.5cqw;border-radius:8px;background:#2a2019;animation:pop .5s ease-out;cursor:pointer;line-height:1.15}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.join{font-size:min(4cqw,3cqh);color:var(--dim);display:flex;gap:3cqw;align-items:center;margin-top:1cqh}.join #qr img,.join #qr canvas{width:min(28cqw,22cqh);height:min(28cqw,22cqh);background:#fff;padding:4px;border-radius:6px}
+.pbar{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;gap:6px;align-items:center;padding:0 8px;background:#120e0b;border-top:1px solid var(--line);z-index:9;overflow-x:auto}
+.pbar button{width:auto;margin:0;padding:6px 10px;font-size:12px;flex-shrink:0}
+@media (orientation:portrait){.pres{grid-template-columns:1fr;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}.wallp{border-left:0;border-top:2px solid var(--amber)}}
+.mini-slide{aspect-ratio:16/9;border-radius:14px;margin-bottom:12px;overflow:hidden;background:radial-gradient(ellipse at top,#3a2a1b,#1a1410 70%);border:1px solid var(--line)}
+.ms-in{--k:1;height:100%;box-sizing:border-box;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.ms-h{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*24px);line-height:1.15;margin-bottom:6px}
+.ms-t{font-size:calc(var(--k)*16px);white-space:pre-wrap;line-height:1.3}
+.ms-in img{max-height:45%;max-width:100%;object-fit:contain;align-self:center;border-radius:8px;margin-bottom:6px;min-height:0}
+.paused{position:absolute;inset:auto 0 0 0;background:var(--red);color:#fff;text-align:center;padding:6px;font-weight:800;font-size:14px}
 @media (prefers-color-scheme: light){/* keep dark: night event, saloon vibes */}
 </style>
 </head>
@@ -118,12 +127,15 @@ const $ = id => document.getElementById(id);
 function toast(m, ms){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms || 3500); }
 async function api(a, data){
   if (!API) throw new Error('App not configured (API_URL missing).');
-  const r = await fetch(API, { method:'POST', body: JSON.stringify(Object.assign({ a }, data || {})), redirect:'follow' });
-  const j = await r.json();
+  let r;
+  try { r = await fetch(API, { method:'POST', body: JSON.stringify(Object.assign({ a }, data || {})), redirect:'follow' }); }
+  catch (e) { const x = new Error('Can\'t reach HQ right now. Check your signal and try again.'); x.net = true; throw x; }
+  let j; try { j = await r.json(); } catch (e) { const x = new Error('HQ is busy. Try again in a moment.'); x.net = true; throw x; }
   if (j.err) throw new Error(j.err.replace(/^Exception: /, ''));
   return j.ok;
 }
-let ARMED = 0, NAV = 0;   // NAV counts the user's own moves, so a slow save never drags them back   // while a button waits for its second tap (or is working), auto-refresh pauses
+let ARMED = 0, NAV = 0;
+const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'file'; };   // NAV counts the user's own moves, so a slow save never drags them back   // while a button waits for its second tap (or is working), auto-refresh pauses
 function twoTap(label, armed, cls, fn){
   const b = el('button', { class: cls, text: label });
   b.addEventListener('click', () => {
@@ -138,19 +150,25 @@ function twoTap(label, armed, cls, fn){
   });
   return b;
 }
+/* Shrinks the text in a box until it fits (used by slides and the phone's mini slide). */
+function fitText(box){
+  if (!box) return; let k = 1; box.style.setProperty('--k', k);
+  requestAnimationFrame(() => { let n = 0; while (n++ < 14 && (box.scrollHeight > box.clientHeight + 2 || box.scrollWidth > box.clientWidth + 2) && k > 0.3) { k -= 0.06; box.style.setProperty('--k', k.toFixed(2)); } });
+}
 function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
   return (d ? d + 'd ' : '') + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0'); }
 function fmtTime(t, tz){ if (!t) return ''; return new Date(t).toLocaleString('en-US', { weekday:'short', hour:'numeric', minute:'2-digit', timeZone: tz || 'America/Denver' }); }
 /* Secret penguins (for Esther 🐧, the Penguin Queen) and Lana Banana. */
 const PENGUIN_LINES = ['A penguin! Act natural.', 'Penguins are never suspects. Probably.', 'This penguin saw everything. It is saying nothing.', 'Penguin spotted. It has a spoon.'];
 const isQueen = () => /esther/i.test(window.AGENT_NAME || '') && /🐧/.test(window.AGENT_NAME || '');
-const penguinsFound = () => { try { return JSON.parse(store.get('penguins') || '[]'); } catch (x) { return []; } };
+const penguinKey = () => 'penguins_' + (window.PKEY || '');
+const penguinsFound = () => { try { return JSON.parse(store.get(penguinKey()) || '[]'); } catch (x) { return []; } };
 function penguin(n, style){
   const found = penguinsFound().indexOf(n) > -1;
   return el('span', { 'aria-hidden':'true', style:'cursor:pointer;font-size:15px;user-select:none;opacity:' + (found ? '.9' : '.13') + ';' + (style || ''), text:'🐧', on:{ click: e => {
     e.stopPropagation(); const f = penguinsFound();
     if (f.indexOf(n) > -1) return toast('🐧 You already found this one. ' + f.length + ' of 5.' + (f.length < 5 ? ' Keep looking on other screens.' : ''), 3500);
-    f.push(n); store.set('penguins', JSON.stringify(f));
+    f.push(n); store.set(penguinKey(), JSON.stringify(f));
     e.target.style.opacity = '1'; e.target.style.transform = 'scale(1.6)';
     if (f.length < 5) return toast('🐧 ' + f.length + ' of 5 · ' + PENGUIN_LINES[f.length - 1], 4000);
     if (isQueen()) { toast('👑🐧 All hail the Penguin Queen! You found your whole colony. Your subjects now owe you snacks.', 6000); if (window.EGG) window.EGG('penguins'); }
@@ -260,11 +278,14 @@ function CodeEntry(){
 
 /* ================= AGENT (player) ================= */
 function Agent(code){
-  let S = null, tab = 'mission', form = null, timer = null, wallTimer = null, uploads = [];
+  let S = null, tab = 'mission', form = null, timer = null, wallTimer = null, uploads = [], sheet = null;
   const root = $('root');
+  const quietNow = () => form || sheet || ARMED || typing();
   async function load(quiet){
-    try { S = await api('state', { c: code }); store.set('st_' + code, JSON.stringify(S)); render(); }
-    catch (e) { if (!quiet || !S) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'Unknown agent' }), el('p', { text:e.message }), el('button', { class:'b-dark', text:'Try another code', on:{ click: CodeEntry } })])])); } }
+    try { S = await api('state', { c: code }); store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); }
+    catch (e) {
+      if (e.net) { if (S) { if (!quiet) toast(e.message, 4000); } else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'No signal from HQ' }), el('p', { text:e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: () => load() } })])])); return; }
+      if (!quiet || !S) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'Unknown agent' }), el('p', { text:e.message }), el('button', { class:'b-dark', text:'Try another code', on:{ click: CodeEntry } })])])); } }
   }
   async function act(a, data, ok){
     const nav0 = NAV;
@@ -276,7 +297,7 @@ function Agent(code){
     catch (e) { toast(e.message, 5000); }
   }
   function header(){
-    window.AGENT_NAME = S.name;
+    window.AGENT_NAME = S.name; window.PKEY = code + '_' + (S.gameId || '1');
     return el('header', { class:'top', style:'position:relative' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:'Agent ' + S.name })]);
   }
   function tabs(){
@@ -284,7 +305,7 @@ function Agent(code){
     return el('nav', { class:'tabs' }, t.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { NAV++; tab = k; form = null; render(); } } }, [el('span', { class:'i', text:i }), l])));
   }
   function render(){
-    clearInterval(wallTimer);
+    clearInterval(wallTimer); sheet = null;
     const w = el('div', { class:'wrap' }, [header()]);
     if (form) w.appendChild(reportForm());
     else if (tab === 'rules') w.append(...rulesView());
@@ -312,13 +333,23 @@ function Agent(code){
     }
     if (S.winner) out.push(el('div', { class:'card hi center' }, [el('div', { class:'big west', text:'🏆 Last agent standing' }), el('p', { text:'Tell nobody. Or everybody. Your call.' })]));
     if (S.phase === 'ended') out.push(el('div', { class:'card hi center' }, [el('div', { class:'big west', text:'Game over, partner' }), el('p', { text:'No more kills. File any missing reports, then see you at the presentation.' })]));
-    if (S.claimOnMe && S.claimOnMe.line) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚠️ Incoming intel' }), el('div', { text:'An agent says they got you, and said “' + S.claimOnMe.line + '” Is it true?' }),
-      twoTap('💀 Yes, and I heard the line', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true, heard:true }, 'RIP. Your target has passed to your killer.')),
-      twoTap('💀 Got me, but no line', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true, heard:false }, 'RIP. No kill line bonus for them.')),
-      twoTap('❌ Lies! I\'m still alive', 'Tap again to dispute', 'b-ghost', () => act('answer', { yes:false }, 'Disputed. Deputy Lianna will rule.'))]));
-    else if (S.claimOnMe) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚠️ Incoming intel' }), el('div', { text:'An agent says they got you. Is it true?' }),
-      twoTap('💀 Yes, they got me', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true }, 'RIP. Your target has passed to your killer.')),
-      twoTap('❌ Lies! I\'m still alive', 'Tap again to dispute', 'b-ghost', () => act('answer', { yes:false }, 'Disputed. Deputy Lianna will rule.'))]));
+    if (S.claimOnMe) {
+      const vs = el('textarea', { placeholder:'Optional: your side of the story. Or, if it\'s lies, tell the deputy why.' }), vlw = el('input', { maxlength:200, placeholder:'Optional: last words (shown on screen at the reveal)' });
+      const f = () => ({ story: vs.value, lastWords: vlw.value });
+      const l = S.claimOnMe.line;
+      out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚠️ Incoming intel' }), el('div', { text: l ? 'An agent says they got you, and said “' + l + '” Is it true?' : 'An agent says they got you. Is it true?' }),
+        vs, micButton(vs), vlw,
+        l ? twoTap('💀 Yes, and I heard the line', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true, heard:true, f: f() }, 'RIP. Your target has passed to your killer.'))
+          : twoTap('💀 Yes, they got me', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true, f: f() }, 'RIP. Your target has passed to your killer.')),
+        l ? twoTap('💀 Got me, but no line', 'Tap again: I am out', 'b-dark', () => act('answer', { yes:true, heard:false, f: f() }, 'RIP. No kill line bonus for them.')) : null,
+        twoTap('❌ Lies! I\'m still alive', 'Tap again to dispute', 'b-ghost', () => act('answer', { yes:false, f: f() }, 'Disputed. Deputy Lianna will rule.'))]));
+    }
+    if (S.myDispute) {
+      const ex = el('textarea', { placeholder:'Tell the deputy what happened.' });
+      out.push(el('div', { class:'card bad' }, [el('div', { class:'label', text:'⚖️ Disputed kill with ' + S.myDispute.other }), el('div', { class:'hint', text:'Deputy Lianna will rule. Give your side so she can decide.' }),
+        S.myDispute.said ? el('div', { class:'meta', style:'white-space:pre-wrap', text:'You said: ' + S.myDispute.said }) : null,
+        ex, micButton(ex), el('button', { class:'b-amber', text: S.myDispute.said ? 'Update my side' : 'Send my side', on:{ click: () => act('explain', { text: ex.value }, 'Sent to the deputy.') } })]));
+    }
     if (S.owed.length) {
       const c = el('div', { class:'card bad' }, [el('div', { class:'label', text:'📝 Report' + (S.owed.length > 1 ? 's' : '') + ' wanted' }), el('div', { class:'hint', text:'HQ needs the juicy details for the big reveal. Now or later, but do it.' })]);
       S.owed.forEach(o => c.appendChild(el('button', { class:'b-amber', text:'Write it: ' + o.role, on:{ click: () => { NAV++; form = o; render(); } } })));
@@ -370,9 +401,11 @@ function Agent(code){
       const lbtns = [''].concat(free).map(l => { const b = el('button', { class:'b-small b-dark' + (l === '' ? ' armed' : ''), text: l ? '“' + l + '”' : 'No line', on:{ click: () => { line = l; lbtns.forEach(x => x.classList.remove('armed')); b.classList.add('armed'); } } }); return b; });
       box.append(el('div', { class:'hint', style:'margin-top:10px', text:'Did you say a kill line? Your victim will be asked.' }), el('div', {}, lbtns));
     }
-    box.append(twoTap('🗡️ Confirm kill', 'Tap again to send', 'b-red', () => act('claim', { weapon, bounty: line }, 'Logged. Waiting for your victim to confirm.')),
+    const story = el('textarea', { placeholder:'Optional: tell the story now (saves writing a report later). Make it dramatic!' });
+    box.append(el('label', { text:'What happened?' }), story, micButton(story),
+      twoTap('🗡️ Confirm kill', 'Tap again to send', 'b-red', () => act('claim', { weapon, bounty: line, story: story.value }, 'Logged. Waiting for your victim to confirm.')),
       el('button', { class:'b-ghost', text:'Cancel', on:{ click: render } }));
-    const w = $('root').querySelector('.wrap'); w.replaceChildren(w.firstChild, box); window.scrollTo(0,0);
+    const w = $('root').querySelector('.wrap'); w.replaceChildren(w.firstChild, box); window.scrollTo(0,0); sheet = 'claim';
   }
   function whisperSheet(){
     NAV++;
@@ -381,7 +414,7 @@ function Agent(code){
     const box = el('div', { class:'card whisper', style:'position:relative' }, [penguin(5, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'👻 Ghost whisper (one only)' }), to, el('div', { style:'height:10px' }), txt,
       twoTap('Send it into the night', 'Tap again: send (no take-backs)', 'b-dark', () => act('whisper', { to: to.value, text: txt.value }, 'Whisper sent. Spooky.')),
       el('button', { class:'b-ghost', text:'Cancel', on:{ click: render } })]);
-    const w = $('root').querySelector('.wrap'); w.replaceChildren(w.firstChild, box);
+    const w = $('root').querySelector('.wrap'); w.replaceChildren(w.firstChild, box); sheet = 'whisper';
   }
   function reportForm(){
     const victim = /^Victim/.test(form.role), killer = /^Assassin/.test(form.role);
@@ -423,37 +456,51 @@ function Agent(code){
     try { S = await api('egg', { c: code, kind }); store.set('st_' + code, JSON.stringify(S)); if (!form) render(); toast(kind === 'lana' ? '🍌 Lana Banana gave you secret bonus points!' : '👑 The Penguin Queen is pleased. Bonus points added!', 4500); } catch (e) {}
   };
   try { const c = JSON.parse(store.get('st_' + code) || 'null'); if (c && c.name) { S = c; render(); } } catch (e) {}
-  load(!!S); timer = setInterval(() => { if (!form && !ARMED && tab !== 'wall' && document.visibilityState === 'visible') load(true); }, 20000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !form) load(true); });
+  load(!!S); timer = setInterval(() => { if (!quietNow() && tab !== 'wall' && document.visibilityState === 'visible') load(true); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !quietNow()) load(true); });
 }
 
 /* ================= WALL (players + guests) ================= */
-function wordCloud(posts){
-  const groups = {}; posts.forEach(x => { const k = x.text.toLowerCase(); (groups[k] = groups[k] || { text:x.text, n:0 }).n++; });
+function wordCloud(posts, onReport){
+  const groups = {}; posts.forEach(x => { const k = x.text.toLowerCase(); (groups[k] = groups[k] || { text:x.text, n:0, id:x.id }).n++; });
   const hash = t => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; };
   const cols = ['var(--gold)', '#f4ecdf', '#e07a5f', '#81b29a', '#f2cc8f', '#c9a0dc'];
   const words = Object.values(groups).sort((a, b) => hash(a.text) - hash(b.text)).map(g => { const h = hash(g.text);
-    return el('span', { title: g.n > 1 ? g.n + ' times' : '', style:'display:inline-block;margin:6px 10px;line-height:1.1;font-weight:' + (g.n > 1 ? 800 : 600) + ';font-size:' + (15 + Math.min(g.n - 1, 5) * 6 + h % 7) + 'px;color:' + cols[h % cols.length] + ';transform:rotate(' + ((h >> 3) % 11 - 5) + 'deg)', text:g.text }); });
+    const sp = el('span', { title: g.n > 1 ? g.n + ' times' : '', style:'display:inline-block;margin:6px 10px;line-height:1.1;font-weight:' + (g.n > 1 ? 800 : 600) + ';font-size:' + (15 + Math.min(g.n - 1, 5) * 6 + h % 7) + 'px;color:' + cols[h % cols.length] + ';transform:rotate(' + ((h >> 3) % 11 - 5) + 'deg)', text:g.text });
+    if (onReport) sp.addEventListener('click', () => {
+      if (sp.dataset.armed) { delete sp.dataset.armed; sp.style.outline = ''; onReport(g.id); return; }
+      sp.dataset.armed = '1'; sp.style.outline = '2px dashed #e07a5f'; toast('🚩 Tap it again to report this post to HQ.', 3000);
+      setTimeout(() => { delete sp.dataset.armed; sp.style.outline = ''; }, 3500);
+    });
+    return sp; });
   return el('div', { style:'text-align:center;padding:8px 0;min-height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center' }, words);
 }
 function wallView(code, info, refresh, setTimer, guestId){
-  const outer = el('div'), feed = el('div', { class:'card', style:'position:relative' }), bar = el('div', { class:'card', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
-  outer.append(feed, bar);
-  let first = true, lastTop = -1;
+  const outer = el('div'), slideBox = el('div', { class:'mini-slide', style:'display:none' }), feed = el('div', { class:'card', style:'position:relative' }), bar = el('div', { class:'card', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
+  outer.append(slideBox, feed, bar);
+  let first = true, lastTop = -1, lastView = '';
+  const report = id => api('wallReport', { c: code, id }).then(() => toast('🚩 Reported. HQ will take a look.')).catch(e => toast(e.message));
+  function paintSlide(v){
+    const k = JSON.stringify(v || null); if (k === lastView) return; lastView = k;
+    if (!v || !(v.h || v.t)) { slideBox.style.display = 'none'; return; }
+    slideBox.style.display = '';
+    slideBox.replaceChildren(el('div', { class:'ms-in' }, [v.h ? el('div', { class:'ms-h', text:v.h }) : null, v.img ? el('img', { src:v.img, onerror:'this.remove()' }) : null, v.t ? el('div', { class:'ms-t', text:v.t }) : null]));
+    fitText(slideBox.firstChild);
+  }
   function paintFeed(posts){
     if (!posts) return;
     const top = posts.length ? posts[0].id : 0;
     if (top === lastTop && !first) return; lastTop = top;
     const head = el('div', { class:'label', text: info && info.q ? '💬 ' + info.q : '💬 Today\'s wall · anonymous · fresh every midnight' });
-    feed.replaceChildren(penguin(4, 'position:absolute;left:10px;bottom:6px'), head, posts.length ? wordCloud(posts)
+    feed.replaceChildren(penguin(4, 'position:absolute;left:10px;bottom:6px'), head, posts.length ? wordCloud(posts, report)
       : el('div', { class:'hint', text: info && info.mode === 'off' ? 'The wall is closed right now.' : info && info.mode === 'waiting' ? 'Watch the big screen. The next question opens the wall.' : 'Nothing yet. Be the first.' }));
     first = false;
   }
-  async function pull(){ try { const r = await api('wallRead', { c: code }); const k = r.info.q + r.info.mode; if (k !== lastKey) { lastKey = k; info = r.info; paintBar(r.info); lastTop = -1; } paintFeed(r.posts); } catch (e) {} }
+  async function pull(){ try { const r = await api('wallRead', { c: code }); paintSlide(r.info.view); const k = r.info.q + r.info.mode + (r.info.note || ''); if (k !== lastKey) { lastKey = k; info = r.info; paintBar(r.info); lastTop = -1; } paintFeed(r.posts); } catch (e) {} }
   function paintBar(i){
     bar.replaceChildren();
     if (!i || i.mode === 'off') { bar.append(el('div', { class:'hint', text:'The wall is closed right now.' })); return; }
-    if (i.mode === 'paused') { bar.append(el('div', { class:'hint', text:'⏸ Timeout. The wall is paused for a moment. Behave, partner.' })); return; }
+    if (i.mode === 'paused') { bar.append(el('div', { class:'hint', text:'⏸ Timeout. The wall is paused for a moment. Behave, partner.' }), i.note ? el('div', { style:'font-weight:700;color:var(--gold);margin-top:6px', text:'📣 ' + i.note }) : null); return; }
     if (i.mode === 'waiting') { bar.append(el('div', { class:'hint', text:'🎬 The wall opens when the next question is on screen.' })); return; }
     const inp = el('input', { maxlength:80, placeholder:'Add to the wall (anonymous)…', enterkeyhint:'send', style:'flex:1;margin:0' });
     const send = async () => { const t = inp.value.trim(); if (!t) return; inp.value = '';
@@ -463,9 +510,11 @@ function wallView(code, info, refresh, setTimer, guestId){
       el('div', { class:'hint', style:'margin-top:6px', text:'Your name is not shown. The deputy can see who sent what.' }));
   }
   let lastKey = info && (info.q + info.mode);
-  paintBar(info); feed.replaceChildren(el('div', { class:'hint', text:'Loading the wall…' }));
+  paintBar(info); paintSlide(info && info.view); feed.replaceChildren(el('div', { class:'hint', text:'Loading the wall…' }));
   pull();
-  setTimer(setInterval(() => { if (document.visibilityState === 'visible' && document.body.contains(outer)) pull(); }, 8000));
+  // faster during the presentation, so the slide on phones keeps up with the big screen
+  let ticks = 0;
+  setTimer(setInterval(() => { ticks++; if (document.visibilityState === 'visible' && document.body.contains(outer) && (lastView !== 'null' || ticks % 2 === 0)) pull(); }, 4000));
   return outer;
 }
 function GuestWall(gcode){
@@ -497,31 +546,73 @@ function Control(code){
     if (c) { c.scrollIntoView({ block:'center' }); c.style.outline = '2px solid var(--gold)'; setTimeout(() => c.style.outline = '', 2500); }
   }
   const root = $('root');
-  async function load(){ try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!editing) render(); } catch (e) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message })])); } }
-  async function act(a, data, ok){ try { D = await api(a, Object.assign({ c: code }, data || {})); ARMED = 0; render(); if (ok) toast(ok); } catch (e) { toast('⚠️ ' + e.message, 8000); } }
+  let loading = false, working = 0;
+  async function load(){
+    if (loading) return; loading = true;
+    try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!typing() && !working) render(); }
+    catch (e) { if (D) toast('⚠️ ' + e.message, 5000); else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: load } })])); }
+    finally { loading = false; }
+  }
+  // one tap at a time: extra taps while HQ is answering are ignored, so nothing queues up
+  async function act(a, data, ok){
+    if (working) { toast('⏳ Still doing the last one…', 2000); return; }
+    working++; toast('⏳ Working…', 20000);
+    try { const r = await api(a, Object.assign({ c: code }, data || {})); if (r && r.players) D = r; else Object.assign(D, r); ARMED = 0; render(); toast(ok || 'Done', 2500); }
+    catch (e) { toast('⚠️ ' + e.message, 8000); }
+    finally { working = 0; }
+  }
   const P = n => D.players.find(p => p.name === n) || {};
   function render(){
-    const tabsDef = [['live','📡','Live'],['circle','🔁','Circle'],['players','🕵️','Agents'],['reports','📝','Reports'],['wall','💬','Wall'],['show','🎬','Show']];
+    const tabsDef = [['live','📡','Live'],['circle','🔁','Circle'],['players','🕵️','Agents'],['reports','📝','Reports'],['wall','💬','Wall'],['show','🎬','Show'],['rules','📜','Rules']];
     const w = el('div', { class:'wrap' }, [el('header', { class:'top' }, [el('div', { class:'sub', text:'HQ · ' + D.who }), el('h1', { class:'west', text:'Control Room' })])]);
-    ({ live, circle, players, reports, wall, show })[tab](w);
-    if (tab === 'live') { w.append(leaderCard()); const ic = installCard(); if (ic) w.append(ic); }
+    (({ live, circle, players, reports, wall, show, rules })[tab] || live)(w);
     root.replaceChildren(w, el('nav', { class:'tabs' }, tabsDef.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { tab = k; store.set('ctab', k); render(); window.scrollTo(0,0); } } }, [el('span', { class:'i', text:i }), l]))));
   }
   function live(w){
-    const alive = D.players.filter(p => p.status === 'Alive').length, ghosts = D.players.filter(p => p.status === 'Dead').length;
-    const phase = D.phase === 'before' ? 'Starts in ' + fmtLeft(D.start - D.now) : D.phase === 'ended' ? 'Game over' : (D.day ? D.day.name + ': ' + (D.day.weapon || '-') + ' · ' + (D.day.bounty || '-') : 'Live');
-    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Game' }), el('div', { style:'font-weight:700', text:phase }),
-      el('div', { class:'row', style:'margin-top:10px' }, [el('div', { class:'stat' }, [el('b', { text:String(alive) }), 'alive']), el('div', { class:'stat' }, [el('b', { text:String(ghosts) }), 'ghosts']), el('div', { class:'stat' }, [el('b', { text:String(D.kills.filter(k => k.status === 'Confirmed').length) }), 'kills'])])]));
     const pend = D.kills.filter(k => k.status === 'Claimed' || k.status === 'Disputed');
-    const rc = el('div', { class:'card' + (pend.length ? ' hi' : '') }, [el('div', { class:'label', text:'⚖️ Needs a ruling (' + pend.length + ')' })]);
+    const rc = el('div', { class:'card' + (pend.length ? ' hi' : '') }, [el('div', { class:'label', text:'⚖️ Kills waiting (' + pend.length + ')' })]);
     if (!pend.length) rc.appendChild(el('div', { class:'hint', text:'Quiet. Too quiet.' }));
     pend.forEach(k => rc.appendChild(el('div', { style:'margin-top:10px' }, [
       el('b', { text:k.assassin + ' → ' + k.victim }), ' ', el('span', { class:'pill ' + (k.status === 'Disputed' ? 'r' : 'a'), text: k.status === 'Disputed' ? 'DISPUTED' : 'waiting for victim' }),
       el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || '?') + (k.bounty && k.bounty !== 'No' ? ' · line: ' + (k.bounty === 'Yes' ? '✅' : '“' + k.bounty + '”') : '') }),
+      k.story ? el('div', { style:'white-space:pre-wrap;margin-top:4px', text:'🗡️ ' + k.story }) : null,
+      k.status === 'Disputed' ? el('div', { style:'white-space:pre-wrap;margin-top:4px', text:'💀 ' + k.victim + ' says: ' + (k.victimSays || '(nothing yet)') }) : null,
+      k.status === 'Disputed' ? el('div', { style:'white-space:pre-wrap;margin-top:4px', text:'🗡️ ' + k.assassin + ' says: ' + (k.assassinSays || '(nothing yet)') }) : null,
       el('div', { class:'row' }, [twoTap('✔ Kill stands', 'Tap again to confirm kill', 'b-red b-small', () => act('adminConfirm', { victim:k.victim }, 'Confirmed')), twoTap('✖ Reject', 'Tap again to reject', 'b-dark b-small', () => act('adminReject', { id:k.id }, 'Rejected'))])])));
-    w.append(rc);
+    w.append(rc, leaderCard(), wallFeedCard());
+    const alive = D.players.filter(p => p.status === 'Alive').length, ghosts = D.players.filter(p => p.status === 'Dead').length;
+    const phase = D.phase === 'before' ? 'Starts in ' + fmtLeft(D.start - D.now) : D.phase === 'ended' ? 'Game over' : (D.day ? D.day.name + ': ' + (D.day.weapon || '-') + ' · ' + (D.day.bounty || '-') : 'Live');
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Game' }), el('div', { style:'font-weight:700', text:phase }),
+      el('div', { class:'row', style:'margin-top:10px' }, [el('div', { class:'stat' }, [el('b', { text:String(alive) }), 'alive']), el('div', { class:'stat' }, [el('b', { text:String(ghosts) }), 'ghosts']), el('div', { class:'stat' }, [el('b', { text:String(D.kills.filter(k => k.status === 'Confirmed').length) }), 'kills'])])]));
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Latest' }), el('div', { class:'list' }, D.log.slice(0, 25).map(l => el('div', {}, [el('span', { class:'meta', text: fmtTime(l.time) + ' · ' + l.who + ' ' }), l.what])))]));
-    if (D.who === 'Jaq') w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Danger zone' }), twoTap('End the game now', 'Tap again: END IT', 'b-red', () => act('adminEndNow', {}, 'Game over')), el('button', { class:'b-ghost', text:'Run stress test (25 fake players at once)', on:{ click: () => stressTest(code, D) } })]));
+    const ic = installCard(); if (ic) w.append(ic);
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Speed' }), speedCheck(), el('button', { class:'b-ghost', text:'Run stress test (25 fake players at once)', on:{ click: () => stressTest(code, D) } })]));
+    if (D.who === 'Jaq') w.append(el('div', { class:'card bad' }, [el('div', { class:'label', text:'Danger zone' }), twoTap('End the game now', 'Tap again: END IT', 'b-red', () => act('adminEndNow', {}, 'Game over'))]));
+  }
+  function rules(w){
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'📜 The rules (what players see)' }), el('div', { class:'hint', text:'Edit them in the Rules tab of the sheet.' }),
+      el('div', { class:'list' }, (D.rules || []).map(r => el('div', {}, [el('b', { text:r.h }), el('div', { text:r.t })])))]));
+    if (D.days && D.days.length) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Days, weapons and kill lines (secret)' }), el('div', { class:'list' }, D.days.map(d => el('div', {}, [el('b', { text:d.name + ' · ' + (d.weapon || '-') }), el('div', { class:'meta', text:fmtTime(d.start) }), el('div', {}, (d.lines || []).map(l => el('div', { text:'“' + l + '”' })))])))]));
+  }
+  function wallFeedCard(){
+    const cur = (D.wallPosts || []).filter(p => p.key === D.wall.key && p.time > (D.wall.clearAt || 0) && !p.hidden).slice(0, 8);
+    const reps = D.wallReports || [];
+    return el('div', { class:'card' + (reps.length ? ' hi' : '') }, [el('div', { class:'label', text:'💬 Wall: ' + D.wall.mode + (reps.length ? ' · 🚩 ' + reps.length + ' reported' : '') }),
+      el('div', { class:'list' }, reps.map(p => el('div', {}, [el('b', { text:'🚩 ' + p.text }), el('div', { class:'meta', text:p.from + ' · reported ' + p.reported + 'x' }), el('button', { class:'b-small b-red', text:'Hide', on:{ click: () => act('adminHidePost', { id:p.id }, 'Hidden') } })]))
+        .concat(cur.map(p => el('div', { class:'meta' }, [el('b', { style:'color:var(--ink)', text:p.text }), ' · ' + p.from])))),
+      cur.length || reps.length ? null : el('div', { class:'hint', text:'Nothing on the wall yet.' }),
+      el('button', { class:'b-small b-dark', text:'Open the Wall tab', on:{ click: () => { tab = 'wall'; store.set('ctab', tab); render(); } } })]);
+  }
+  function speedCheck(){
+    const out = el('div', { class:'meta' });
+    const b = el('button', { class:'b-ghost', text:'⚡ Speed check (about 20 seconds)', on:{ click: async () => {
+      b.disabled = true; out.textContent = 'Timing…';
+      const t = async (a, d) => { const r = []; for (let n = 0; n < 3; n++) { const s0 = Date.now(); try { await api(a, d); r.push(Date.now() - s0); } catch (e) { r.push(-1); } } r.sort((x, y) => x - y); return r[1]; };
+      const pc = (D.players[0] || {}).code;
+      const ping = await t('ping', {}), st = pc ? await t('state', { c: pc }) : 0, ad = await t('admin', { c: code });
+      out.textContent = 'Google round trip ' + ping + ' ms · player screen ' + st + ' ms · control room ' + ad + ' ms. (Under 1500 is fine; -1 means it failed.)';
+      b.disabled = false; } } });
+    return el('div', {}, [b, out]);
   }
   function circle(w){
     if (D.brokenCircle) w.append(el('div', { class:'card bad', text:'⚠️ The circle has a gap. Check Current Target in the sheet.' }));
@@ -606,18 +697,30 @@ function Control(code){
       r.spoken ? el('span', { class:'pill', text:'🎤 Spoken, auto-transcribed' }) : null, el('div', { style:'white-space:pre-wrap', text:r.story }), el('div', {}, r.media.map((m, i) => el('a', { class:'btn b-small b-dark', target:'_blank', href: safeUrl(m) || '#', text: mediaLabel((r.kinds || [])[i], i) })))])))]));
   }
   function wall(w){
+    const mins = el('select', {}, [['1', '1 minute'], ['2', '2 minutes'], ['5', '5 minutes'], ['10', '10 minutes']].map(([v, t]) => el('option', { value:v, text:t, selected: v === '2' })));
+    const note = el('input', { maxlength:140, placeholder:'Optional message shown on phones during the timeout' });
+    const tmo = el('div', { class:'card hi', style:'display:none' }, [el('div', { class:'label', text:'⏸ Start a timeout' }), mins, el('div', { style:'height:8px' }), note,
+      el('div', { class:'row' }, [el('button', { class:'b-amber', text:'Start timeout', on:{ click: () => act('adminWall', { mode:'pause', minutes:+mins.value, note:note.value }, 'Timeout started') } }), el('button', { class:'b-ghost', text:'Back', on:{ click: () => { tmo.style.display = 'none'; } } })])]);
     const m = D.wall.mode, cur = D.wallPosts.filter(p => p.key === D.wall.key && p.time > (D.wall.clearAt || 0)), live = cur.filter(p => !p.hidden);
     const topic = D.wall.daily ? 'Daily wall: ' + D.wall.key.replace(/^day:/, '') + ' (fresh at midnight)' : D.wall.key === 'pres:closed' ? 'Presentation: closed until the next question slide' : 'Presentation: ' + (D.wall.q || 'this slide');
     w.append(el('div', { class:'card ' + (m === 'open' ? '' : 'bad') }, [el('div', { class:'label', text:'Live wall: ' + m.toUpperCase() + (m === 'paused' ? ' until ' + fmtTime(D.wall.pauseUntil) : '') }),
       el('div', { class:'hint', text:topic }),
-      el('div', { class:'row' }, [el('button', { class:'b-green', text:'Open', on:{ click: () => act('adminWall', { mode:'open' }, 'Wall open') } }), el('button', { class:'b-amber', text:'⏸ Timeout 2 min', on:{ click: () => act('adminWall', { mode:'pause', minutes:2 }, 'Timeout! Pick the post to remove.') } })]),
+      m === 'paused' ? null : el('div', { class:'row' }, [el('button', { class:'b-green', text:'Open', on:{ click: () => act('adminWall', { mode:'open' }, 'Wall open') } }), el('button', { class:'b-amber', text:'⏸ Timeout…', on:{ click: () => { tmo.style.display = tmo.style.display ? '' : 'none'; } } })]),
+      tmo,
       el('button', { class:'b-red', text:'⛔ OFF (clears the screen)', on:{ click: () => act('adminWall', { mode:'off' }, 'Wall off') } }),
       el('div', { class:'row' }, [twoTap('🧽 Clear the wall', 'Tap again: wipe it', 'b-dark', () => act('adminWall', { mode:'clear' }, 'Wall cleared')),
         twoTap('🎬 Presentation mode', 'Tap again: clear + close', 'b-dark', () => act('adminWall', { mode:'present' }, 'Wall cleared and closed until a question slide'))]),
       D.wall.daily ? null : el('button', { class:'b-dark', text:'↩️ Back to the daily wall', on:{ click: () => act('adminWall', { mode:'daily' }, 'Daily wall back') } })]));
-    if (m === 'paused') w.append(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⏸ Timeout: which post goes?' }), el('div', { class:'hint', text:'Tap one to remove it. The wall reopens straight away.' }),
+    if (m === 'paused') {
+      const nn = el('input', { maxlength:140, value: D.wall.note || '', placeholder:'Message shown on phones during the timeout' });
+      w.append(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⏸ Timeout until ' + fmtTime(D.wall.pauseUntil) }),
+        el('button', { class:'b-green', text:'▶ End timeout, keep everything', on:{ click: () => act('adminWall', { mode:'resume' }, 'Wall open again') } }),
+        nn, el('button', { class:'b-small b-amber', text:'📣 Show this message', on:{ click: () => act('adminWall', { mode:'note', note:nn.value }, 'Message shown') } })]));
+    }
+    if (m === 'paused') w.append(el('div', { class:'card hi' }, [el('div', { class:'label', text:'Remove a post?' }), el('div', { class:'hint', text:'Tap one to remove it. The wall reopens straight away.' }),
       el('div', { class:'list' }, live.slice(0, 25).map(p => el('div', {}, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · ' + fmtTime(p.time) }),
-        el('button', { class:'b-small b-red', text:'Remove this one', on:{ click: async () => { await act('adminHidePost', { id:p.id }); act('adminWall', { mode:'open' }, 'Removed. Wall open again.'); } } })])))]));
+        el('button', { class:'b-small b-red', text:'Remove this one', on:{ click: async () => { await act('adminHidePost', { id:p.id }, 'Removed'); act('adminWall', { mode:'resume' }, 'Removed. Wall open again.'); } } })])))]));
+    if ((D.wallReports || []).length) w.append(el('div', { class:'card hi' }, [el('div', { class:'label', text:'🚩 Reported by players' }), el('div', { class:'list' }, D.wallReports.map(p => el('div', {}, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · reported ' + p.reported + 'x' }), el('button', { class:'b-small b-red', text:'Hide', on:{ click: () => act('adminHidePost', { id:p.id }, 'Hidden') } })])))]));
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'💬 What players see (' + live.length + ')' }), live.length ? wordCloud(live) : el('div', { class:'hint', text:'Nothing yet.' })]));
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Posts on this wall (names only visible here)' }), el('div', { class:'list' }, cur.slice(0, 60).map(p => el('div', { style: p.hidden ? 'opacity:.4' : '' }, [el('b', { text:p.text }), el('div', { class:'meta', text:p.from + ' · ' + fmtTime(p.time) }),
       p.hidden ? el('span', { class:'pill r', text:'hidden' }) : el('button', { class:'b-small b-red', text:'Hide', on:{ click: () => act('adminHidePost', { id:p.id }, 'Hidden') } })])))]));
@@ -650,7 +753,7 @@ function Control(code){
     });
   }
   try { const c = JSON.parse(store.get('ad_' + code) || 'null'); if (c && c.players) { D = c; render(); } } catch (e) {}
-  load(); setInterval(() => { if (document.visibilityState === 'visible' && !editing && !ARMED) load(); }, 15000);
+  load(); setInterval(() => { if (document.visibilityState === 'visible' && !typing() && !ARMED && !working) load(); }, 15000);
 }
 
 /* Stress test: hammers the API like 25 phones at once (wall posts go to a hidden test question). */
@@ -679,23 +782,23 @@ function Presenter(code){
       const key = 'd' + n;
       if (d.type === 'murders') {
         data.murders.forEach((m, k) => {
-          const head = s => { s.append(el('h2', { text:'Murder #' + (k + 1) })); if (m.cartoon) s.append(el('img', { class:'cartoon', src: driveImg(m.cartoon) })); s.append(el('p', { class:'meta', style:'font-size:1.4vw', text:[m.when, m.weapon].filter(Boolean).join(' · ') })); };
+          const head = s => { s.append(el('h2', { text:'Murder #' + (k + 1) })); if (m.cartoon) s.append(el('img', { class:'cartoon', src: driveImg(m.cartoon) })); s.append(el('p', { class:'meta sm', text:[m.when, m.weapon].filter(Boolean).join(' · ') })); };
           // 1. the killer's side (wall closed)
-          slides.push({ key:'k' + m.id, q:'', render: s => { head(s); s.append(el('p', { class:'meta', style:'font-size:1.3vw', text:'🗡️ The killer says…' }), el('div', { class:'story', text:m.killerStory || 'The killer is keeping quiet. Suspicious.' })); } });
+          slides.push({ key:'k' + m.id, q:'', render: s => { head(s); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), el('div', { class:'story', text:m.killerStory || 'The killer is keeping quiet. Suspicious.' })); } });
           // 2. the victim's side: the room guesses on the wall
-          slides.push({ key:'g' + m.id, q:'Murder #' + (k + 1) + ': whodunnit? And who got got?', render: s => { head(s); s.append(el('p', { class:'meta', style:'font-size:1.3vw', text:'💀 The victim says…' }), el('div', { class:'story', text:m.victimStory || 'The victim took it to the grave.' })); } });
+          slides.push({ key:'g' + m.id, q:'Murder #' + (k + 1) + ': whodunnit? And who got got?', render: s => { head(s); s.append(el('p', { class:'meta sm', text:'💀 The victim says…' }), el('div', { class:'story', text:m.victimStory || 'The victim took it to the grave.' })); } });
           // 3. the reveal (the guesses stay on screen)
           slides.push({ key:'g' + m.id, q:'', render: s => {
-            s.append(el('h2', { text:'Murder #' + (k + 1) + ': the truth' }), el('p', { style:'font-size:3vw' }, [el('b', { text:m.assassin }), ' got ', el('b', { text:m.victim })]));
+            s.append(el('h2', { text:'Murder #' + (k + 1) + ': the truth' }), el('p', { class:'xl' }, [el('b', { text:m.assassin }), ' got ', el('b', { text:m.victim })]));
             const imgs = m.evidence.filter(u => /drive\.google|\.(jpe?g|png|gif|webp)/i.test(u)).slice(0, 4);
             if (imgs.length) s.append(el('div', { class:'ev' }, imgs.map(u => el('img', { src: driveImg(u, 600), onerror:'this.remove()' }))));
           } });
           // 4. last words, if any
-          if (m.lastWords) slides.push({ key:'l' + m.id, q:'', render: s => s.append(el('h2', { text:'Murder #' + (k + 1) + ': last words' }), el('div', { class:'lw', text:'"' + m.lastWords + '"' }), el('div', { class:'meta', style:'font-size:1.4vw', text:'— ' + m.victim })) });
+          if (m.lastWords) slides.push({ key:'l' + m.id, q:'', render: s => s.append(el('h2', { text:'Murder #' + (k + 1) + ': last words' }), el('div', { class:'lw', text:'"' + m.lastWords + '"' }), el('div', { class:'meta sm', text:'— ' + m.victim })) });
         });
         return;
       }
-      if (d.type === 'awards') { data.awards.forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { style:'font-size:3vw' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
+      if (d.type === 'awards') { data.awards.forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
       slides.push({ key, q: d.q, render: s => {
         if (d.title) s.append(el(d.type === 'title' ? 'h1' : 'h2', { text:d.title }));
         if (d.text) s.append(el('p', { text:d.text }));
@@ -703,7 +806,10 @@ function Presenter(code){
         if (d.type === 'whispers') s.append(el('div', {}, data.whispers.slice(0, 8).map(w => el('p', { text:'To ' + w.to + ': "' + w.text + '"' }))));
         if (d.type === 'lastwords') s.append(el('div', {}, data.lastWords.slice(0, 8).map(w => el('p', {}, [el('b', { text:w.who + ': ' }), '"' + w.text + '"']))));
         if (d.type === 'leaderboard') s.append(el('table', {}, data.leaderboard.slice(0, 10).map((r, k) => el('tr', {}, [el('td', { text:String(k + 1) }), el('td', { text:r.name }), el('td', { text:r.points + ' pts' }), el('td', { class:'meta', text:r.kills + ' kills' })]))));
-        if (d.type === 'winner') s.append(el('h1', { style:'font-size:7vw', text: data.winners.length === 1 ? '🏆 ' + data.winners[0] : (data.winners.length ? data.winners.join(', ') : 'Nobody survived!') }));
+        if (d.type === 'winner') { const wn = data.winner || { heading:'', names: data.winners.slice(0, 1), sub:'' };
+          s.firstChild && s.firstChild.tagName === 'H2' && wn.heading && (s.firstChild.textContent = wn.heading);
+          s.append(wn.names.length ? el(wn.names.length > 1 ? 'p' : 'h1', { class: wn.names.length > 1 ? 'names' : '', text:'🏆 ' + wn.names.join(' · ') }) : el('h1', { text:'Nobody scored!' }));
+          if (wn.sub) s.append(el('p', { class:'meta sm', text:wn.sub })); }
       } });
     });
   }
@@ -721,9 +827,13 @@ function Presenter(code){
       el('button', { class:'b-dark', text:'↻ Data', on:{ click: () => load().then(() => toast('Refreshed')) } }),
       el('button', { class:'b-dark', text:'⛶', on:{ click: () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen() } })]);
     root.replaceChildren(el('div', { class:'pres' }, [s, panel]), bar);
+    fitText(s);
     if (data.guestLink && window.QRCode) try { new QRCode(qr, { text:data.guestLink, width:256, height:256 }); } catch (e) {}
     lastSeen = {};
-    api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '' }).catch(() => {});
+    // phones show a copy of this slide above their wall
+    const hd = s.querySelector('h1,h2'), im = s.querySelector('img.cartoon');
+    const body = Array.from(s.children).filter(x => x !== hd && !x.classList.contains('num') && x.tagName !== 'IMG').map(x => x.innerText || x.textContent).join('\n').trim();
+    api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '', view: { h: hd ? hd.textContent : '', t: body.slice(0, 600), img: im ? im.src : '' } }).catch(() => {});
     poll();
   }
   let busy = false;
@@ -735,12 +845,12 @@ function Presenter(code){
       const cloud = $('cloud'); if (!cloud) return;
       const paused = r.info.mode !== 'open';
       cloud.parentElement.querySelectorAll('.paused').forEach(x => x.remove());
-      if (paused) cloud.parentElement.appendChild(el('div', { class:'paused', text: r.info.mode === 'off' ? 'Wall off' : r.info.mode === 'waiting' ? 'Wall opens with the next question' : '⏸ Timeout' }));
+      if (paused) cloud.parentElement.appendChild(el('div', { class:'paused', text: r.info.mode === 'off' ? 'Wall off' : r.info.mode === 'waiting' ? 'Wall opens with the next question' : '⏸ Timeout' + (r.info.note ? ': ' + r.info.note : '') }));
       const groups = {}; r.posts.forEach(p => { const k = p.text.toLowerCase(); (groups[k] = groups[k] || { text:p.text, n:0, ids:[] }).n++; groups[k].ids.push(p.id); });
       const list = Object.values(groups).sort((a, b) => b.n - a.n).slice(0, 40);
       const max = Math.max(1, ...list.map(g => g.n));
-      cloud.replaceChildren(...list.map(g => { const sz = 1.6 + 3 * (g.n / max);
-        const sp = el('span', { style:'font-size:' + sz + 'vw' + (lastSeen[g.text] ? ';animation:none' : ''), text:g.text, title:'Double-click to hide' });
+      cloud.replaceChildren(...list.map(g => { const sz = (1.6 + 3 * (g.n / max)) * 3;
+        const sp = el('span', { style:'font-size:' + sz + 'cqw' + (lastSeen[g.text] ? ';animation:none' : ''), text:g.text, title:'Double-click to hide' });
         sp.addEventListener('dblclick', () => Promise.all(g.ids.map(id => api('adminHidePost', { c:code, id }))).then(() => toast('Hidden')));
         return sp; }));
       list.forEach(g => lastSeen[g.text] = 1);
