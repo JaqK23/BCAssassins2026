@@ -164,7 +164,7 @@ function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Mat
 function fmtTime(t, tz){ if (!t) return ''; return new Date(t).toLocaleString('en-US', { weekday:'short', hour:'numeric', minute:'2-digit', timeZone: tz || 'America/Denver' }); }
 /* Secret penguins (for Esther 🐧, the Penguin Queen) and Lana Banana. */
 const PENGUIN_LINES = ['A penguin! Act natural.', 'Penguins are never suspects. Probably.', 'This penguin saw everything. It is saying nothing.', 'Penguin spotted. It has a spoon.'];
-const PENGUIN_DUTIES = ['🎁 Gift her a penguin. A drawing, a sticker, a napkin penguin: anything counts.', '👜 Offer to carry her bag for a bit.', '🥤 Quietly fetch her a drink.', '🍪 Bring her a snack.', '💺 Save her a seat.', '🚪 Hold a door open for her, royally.', '🐧 Slip her a small penguin fact. No audience needed.'];
+const PENGUIN_DUTIES = ['🎁 Gift her a penguin (a drawing, a sticker, a napkin penguin: anything counts)', '👜 Offer to carry her bag for a bit', '🥤 Quietly fetch her a drink', '🍪 Bring her a snack', '💺 Save her a seat', '🚪 Hold a door open for her, royally', '🐧 Slip her a penguin fact, quietly'];
 const isQueen = () => /esther/i.test(window.AGENT_NAME || '') && /🐧/.test(window.AGENT_NAME || '');
 const penguinKey = () => 'penguins_' + (window.PKEY || '');
 const penguinsFound = () => { try { return JSON.parse(store.get(penguinKey()) || '[]'); } catch (x) { return []; } };
@@ -183,8 +183,8 @@ function penguin(n, style){
 function penguinDutyCard(eggs){
   if (penguinsFound().length < 5 || /penguins/.test(eggs || '') || isQueen()) return null;
   return el('div', { class:'card hi' }, [el('div', { class:'label', text:'🐧 Penguin duty' }),
-    el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) requests a small, quiet tribute. Your royal duty:' }),
-    el('div', { style:'font-weight:700;color:var(--gold);margin:8px 0', text: PENGUIN_DUTIES[[...(window.PKEY || 'x')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PENGUIN_DUTIES.length] }),
+    el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) requests a small, quiet tribute. Pick whichever suits the moment:' }),
+    el('select', { style:'margin:8px 0', on:{ change: () => { DIRTY = true; } } }, [el('option', { value:'', text:'Pick your tribute…' })].concat(PENGUIN_DUTIES.map(d => el('option', { text:d })))),
     el('div', { class:'hint', text:'Keep it low key. The Queen prefers loyal subjects to loud ones. Then claim your bonus points.' }),
     el('button', { class:'b-amber', style:'margin-top:10px', text:'Done, Your Majesty 👑', on:{ click: () => window.EGG && window.EGG('penguins') } })]);
 }
