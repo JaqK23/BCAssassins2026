@@ -357,7 +357,7 @@ function Agent(code){
     }
     S.inbox.forEach(m => out.push(el('div', { class:'card whisper' }, [el('div', { class:'label', text:'👻 Anonymous intel' }), el('div', { class:'q', text:'"' + m.text + '"' }), el('div', { class:'hint', text:'Could be true. Could be a ghost lying. Could be a living agent pretending to be a ghost.' })])));
     const dead = S.status !== 'Alive';
-    out.push(el('div', { class:'card' }, [el('div', { class:'row' }, [
+    out.push(el('div', { class:'card', style:'position:relative' }, [dead ? penguin(5, 'position:absolute;right:12px;top:10px') : null, el('div', { class:'row' }, [
       el('div', {}, [el('div', { class:'label', text:'Status' }), el('div', { class:'big ' + (dead ? 'ghost' : 'alive'), text: dead ? (S.status === 'Left' ? 'Left' : '👻 Ghost') : 'Alive' })]),
       el('div', { class:'stat' }, [el('b', { text:String(S.points) }), 'points']), el('div', { class:'stat' }, [el('b', { text:String(S.kills) }), 'kills'])]),
       dead && S.killedBy ? el('div', { class:'hint', text:'Got by ' + S.killedBy + '. Your status is secret: lie freely.' }) : null]));
