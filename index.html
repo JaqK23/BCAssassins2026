@@ -305,7 +305,7 @@ function Agent(code){
     catch (e) { toast(e.message, 5000); }
   }
   function header(){
-    window.AGENT_NAME = S.name; window.PKEY = code + '_' + (S.gameId || '1');
+    window.AGENT_NAME = S.name; document.title = (S.status === 'Alive' ? '🕵️ ' : '👻 ') + S.name; window.PKEY = code + '_' + (S.gameId || '1');
     return el('header', { class:'top', style:'position:relative' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:'Agent ' + S.name })]);
   }
   function tabs(){
@@ -470,7 +470,7 @@ function Agent(code){
     try { S = await api('egg', { c: code, kind }); store.set('st_' + code, JSON.stringify(S)); if (!form) render(); toast(kind === 'lana' ? '🍌 Lana Banana gave you secret bonus points!' : '👑 The Penguin Queen is pleased. Bonus points added!', 4500); } catch (e) {}
   };
   try { const c = JSON.parse(store.get('st_' + code) || 'null'); if (c && c.name) { S = c; render(); } } catch (e) {}
-  load(!!S); timer = setInterval(() => { if (!quietNow() && tab !== 'wall' && document.visibilityState === 'visible') load(true); }, 20000);
+  if (document.visibilityState === 'visible' || !S) setTimeout(() => load(!!S), S ? 0 : Math.random() * 1500); timer = setInterval(() => { if (!quietNow() && tab !== 'wall' && document.visibilityState === 'visible') load(true); }, 20000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !quietNow()) load(true); });
 }
 
@@ -650,6 +650,11 @@ function Control(code){
     const slicer = el('div', { class:'row', style:'flex-wrap:wrap;margin-bottom:10px' });
     const paintSlicer = () => slicer.replaceChildren(...groups.filter(([g]) => g === 'all' || count(g)).map(([g, l]) => el('button', { class:'b-small ' + (agentFilter === g ? 'b-amber' : 'b-dark'), text:l + ' (' + count(g) + ')', on:{ click: () => { agentFilter = g; paintSlicer(); paint(); } } })));
     paintSlicer();
+    const openAll = el('button', { class:'b-small b-dark', text:'🗂️ Open these agents in tabs (computer)', on:{ click: () => {
+      const list = D.players.filter(p => p.link && (agentFilter === 'all' || p.status === agentFilter));
+      let n = 0; list.forEach(p => { if (window.open(p.link, '_blank')) n++; });
+      toast(n < list.length ? 'Your browser blocked some tabs. Allow pop-ups for this site, then tap again.' : 'Opened ' + n + ' tabs. Each tab is named after its agent.', 6000);
+    } } });
     function paint(){
       list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.points - a.points).map(p => {
         const d = el('details', { class:'card' }, [el('summary', {}, [p.name + ' ', el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
@@ -664,7 +669,7 @@ function Control(code){
     const np = el('input', { placeholder:'Phone, optional (e.g. 447700900123)', inputmode:'tel', on:{ focus: () => editing = true, blur: () => editing = false } });
     const addCard = el('details', { class:'card' }, [el('summary', { text:'➕ Add a late player' }), el('div', { class:'hint', text:'Slots them into the circle at a random spot. Nobody else is reshuffled; one agent quietly gets them as their new target.' }), nn, el('div', { style:'height:8px' }), np,
       twoTap('Add to the game', 'Tap again to add', 'b-amber', () => act('adminAddPlayer', { name: nn.value, phone: np.value }, 'Added. Send them their link below.'))]);
-    paint(); w.append(addCard, slicer, s, el('div', { style:'height:10px' }), list);
+    paint(); w.append(addCard, slicer, openAll, s, el('div', { style:'height:10px' }), list);
   }
   function reports(w){
     const owed = D.reports.filter(r => r.status === 'Owed').length;
