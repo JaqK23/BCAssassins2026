@@ -347,8 +347,12 @@ function Agent(code){
       if (l) c.append(el('div', { text:'Your killer says they said “' + l + '” Did they?' }),
         el('div', { class:'row' }, [el('button', { class:'b-dark b-small', text:'Yes, I heard it', on:{ click: () => act('contest', { id:S.gotMe.id, f:{ line:'heard' } }, 'Thanks. Bonus stands.') } }),
           el('button', { class:'b-dark b-small', text:'No, they didn\'t', on:{ click: () => act('contest', { id:S.gotMe.id, f:{ line:'not' } }, 'Noted. No kill line bonus for them.') } })]));
+      const picked = [], wl = el('div', { class:'files' }), other = el('input', { placeholder:'Witness not playing? Who (e.g. the barista)' });
+      const wsel = el('select', { on:{ change: e => { const n = e.target.value; e.target.value = ''; if (n && picked.indexOf(n) < 0) { picked.push(n); wl.append(el('div', { text:'👁️ ' + n })); DIRTY = true; } } } },
+        [el('option', { value:'', text:'Tag a witness who is playing…' })].concat((S.everyone || []).filter(n => n !== S.name).map(n => el('option', { value:n, text:n }))));
       c.append(el('details', {}, [el('summary', { class:'hint', text:'Think this kill is wrong? Contest it' }), why, micButton(why),
-        twoTap('⚖️ Contest this kill', 'Tap again: send to the deputy', 'b-ghost', () => act('contest', { id:S.gotMe.id, f:{ text: why.value } }, 'Sent. Deputy Lianna will rule.'))]));
+        el('label', { text:'Witnesses? Tag them (the deputy checks who was a ghost)' }), wsel, wl, other,
+        twoTap('⚖️ Contest this kill', 'Tap again: send to the deputy', 'b-ghost', () => act('contest', { id:S.gotMe.id, f:{ text: why.value, witnesses: picked, otherWitness: other.value } }, 'Sent. Deputy Lianna will rule.'))]));
       out.push(c);
     }
     if (S.myDispute) {
@@ -588,6 +592,8 @@ function Control(code){
       k.story ? el('div', { style:'white-space:pre-wrap;margin-top:4px', text:'🗡️ ' + k.story }) : null,
       k.status === 'Disputed' ? el('div', { style:'white-space:pre-wrap;margin-top:4px', text:'💀 ' + k.victim + ' says: ' + (k.victimSays || '(nothing yet)') }) : null,
       k.status === 'Disputed' ? el('div', { style:'white-space:pre-wrap;margin-top:4px', text:'🗡️ ' + k.assassin + ' says: ' + (k.assassinSays || '(nothing yet)') }) : null,
+      (k.witnesses || []).length ? el('div', { style:'margin-top:6px' }, [el('div', { class:'meta', text:'Witnesses:' })].concat(k.witnesses.map(x => el('div', { text:(x.counts ? '✅ ' : '👻 ') + x.name + ' · ' + x.status + (x.counts ? ' (counts)' : ' (does not count)') })),
+        [el('div', { class:'pill ' + (k.witnesses.some(x => x.counts) ? 'r' : 'g'), text: k.witnesses.some(x => x.counts) ? 'Suggested: overrule, a witness counts' : 'Suggested: kill stands, only ghost witnesses' })])) : null,
       el('div', { class:'row' }, [twoTap('✔ Kill stands', 'Tap again: it stands', 'b-red b-small', () => act('adminConfirm', { id:k.id, victim:k.victim }, 'Kill stands')), twoTap('✖ Overrule', 'Tap again: ' + k.victim + ' lives', 'b-dark b-small', () => act('adminReject', { id:k.id }, k.victim + ' is back in the game'))])])));
     w.append(rc, leaderCard(), wallFeedCard());
     const alive = D.players.filter(p => p.status === 'Alive').length, ghosts = D.players.filter(p => p.status === 'Dead').length;
