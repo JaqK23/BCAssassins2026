@@ -135,6 +135,10 @@ async function api(a, data){
   return j.ok;
 }
 let ARMED = 0, NAV = 0;
+// DIRTY: someone has typed or spoken into a box since the last redraw, so auto-refresh must leave the screen alone
+let DIRTY = false, MIC = null;
+addEventListener('input', e => { if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'file' && !e.target.closest('.card[data-wall]')) DIRTY = true; }, true);
+const busyScreen = () => DIRTY || !!MIC || typing();
 const typing = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'file'; };   // NAV counts the user's own moves, so a slow save never drags them back   // while a button waits for its second tap (or is working), auto-refresh pauses
 function twoTap(label, armed, cls, fn){
   const b = el('button', { class: cls, text: label });
@@ -229,11 +233,12 @@ function micButton(target){
   b.addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
     try {
+      if (MIC) { try { MIC.abort(); } catch (x) {} MIC = null; }   // only one mic at a time
       rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = false;
-      rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { target.value += (target.value ? ' ' : '') + e.results[i][0].transcript.trim(); target.dataset.spoken = '1'; } };
-      rec.onerror = () => toast('Mic blocked. Use your keyboard\'s mic key instead.');
-      rec.onend = () => { rec = null; b.classList.remove('live'); b.textContent = '🎤 Speak'; };
-      rec.start(); b.classList.add('live'); b.textContent = '⏹ Stop';
+      rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) { target.value += (target.value ? ' ' : '') + e.results[i][0].transcript.trim(); target.dataset.spoken = '1'; DIRTY = true; } };
+      rec.onerror = e => toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Mic blocked. Use your keyboard\'s mic key instead.' : e.error === 'no-speech' ? 'Didn\'t catch that. Tap Speak and try again.' : 'Mic stopped. Tap Speak to carry on.');
+      rec.onend = () => { if (MIC === rec) MIC = null; rec = null; b.classList.remove('live'); b.textContent = '🎤 Speak'; };
+      rec.start(); MIC = rec; b.classList.add('live'); b.textContent = '⏹ Stop';
     } catch (e) { rec = null; toast('Mic not available here.'); }
   });
   return el('div', {}, [b, hint]);
@@ -283,7 +288,7 @@ function CodeEntry(){
 function Agent(code){
   let S = null, tab = 'mission', form = null, timer = null, wallTimer = null, uploads = [], sheet = null;
   const root = $('root');
-  const quietNow = () => form || sheet || ARMED || typing();
+  const quietNow = () => form || sheet || ARMED || busyScreen();
   async function load(quiet){
     try { S = await api('state', { c: code }); store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); }
     catch (e) {
@@ -308,7 +313,7 @@ function Agent(code){
     return el('nav', { class:'tabs' }, t.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { NAV++; tab = k; form = null; render(); } } }, [el('span', { class:'i', text:i }), l])));
   }
   function render(){
-    clearInterval(wallTimer); sheet = null;
+    clearInterval(wallTimer); sheet = null; DIRTY = false;
     const w = el('div', { class:'wrap' }, [header()]);
     if (form) w.appendChild(reportForm());
     else if (tab === 'rules') w.append(...rulesView());
@@ -480,7 +485,7 @@ function wordCloud(posts, onReport){
   return el('div', { style:'text-align:center;padding:8px 0;min-height:160px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center' }, words);
 }
 function wallView(code, info, refresh, setTimer, guestId){
-  const outer = el('div'), slideBox = el('div', { class:'mini-slide', style:'display:none' }), feed = el('div', { class:'card', style:'position:relative' }), bar = el('div', { class:'card', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
+  const outer = el('div'), slideBox = el('div', { class:'mini-slide', style:'display:none' }), feed = el('div', { class:'card', style:'position:relative' }), bar = el('div', { class:'card', 'data-wall':'1', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
   outer.append(slideBox, feed, bar);
   let first = true, lastTop = -1, lastView = '';
   const report = id => api('wallReport', { c: code, id }).then(() => toast('🚩 Reported. HQ will take a look.')).catch(e => toast(e.message));
@@ -553,7 +558,7 @@ function Control(code){
   let loading = false, working = 0;
   async function load(){
     if (loading) return; loading = true;
-    try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!typing() && !working) render(); }
+    try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!busyScreen() && !working) render(); }
     catch (e) { if (D) toast('⚠️ ' + e.message, 5000); else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: load } })])); }
     finally { loading = false; }
   }
@@ -567,6 +572,7 @@ function Control(code){
   }
   const P = n => D.players.find(p => p.name === n) || {};
   function render(){
+    DIRTY = false;
     const tabsDef = [['live','📡','Live'],['circle','🔁','Circle'],['players','🕵️','Agents'],['reports','📝','Reports'],['wall','💬','Wall'],['show','🎬','Show'],['rules','📜','Rules']];
     const w = el('div', { class:'wrap' }, [el('header', { class:'top' }, [el('div', { class:'sub', text:'HQ · ' + D.who }), el('h1', { class:'west', text:'Control Room' })])]);
     (({ live, circle, players, reports, wall, show, rules })[tab] || live)(w);
@@ -758,7 +764,7 @@ function Control(code){
     });
   }
   try { const c = JSON.parse(store.get('ad_' + code) || 'null'); if (c && c.players) { D = c; render(); } } catch (e) {}
-  load(); setInterval(() => { if (document.visibilityState === 'visible' && !typing() && !ARMED && !working) load(); }, 15000);
+  load(); setInterval(() => { if (document.visibilityState === 'visible' && !busyScreen() && !ARMED && !working) load(); }, 15000);
 }
 
 /* Stress test: hammers the API like 25 phones at once (wall posts go to a hidden test question). */
