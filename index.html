@@ -164,7 +164,7 @@ function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Mat
 function fmtTime(t, tz){ if (!t) return ''; return new Date(t).toLocaleString('en-US', { weekday:'short', hour:'numeric', minute:'2-digit', timeZone: tz || 'America/Denver' }); }
 /* Secret penguins (for Esther 🐧, the Penguin Queen) and Lana Banana. */
 const PENGUIN_LINES = ['A penguin! Act natural.', 'Penguins are never suspects. Probably.', 'This penguin saw everything. It is saying nothing.', 'Penguin spotted. It has a spoon.'];
-const PENGUIN_DUTIES = ['🎁 Gift her a penguin (a drawing, a sticker, a napkin penguin: anything counts)', '👜 Offer to carry her bag for a bit', '🥤 Quietly fetch her a drink', '🍪 Bring her a snack', '💺 Save her a seat', '🚪 Hold a door open for her, royally', '🐧 Slip her a penguin fact, quietly'];
+const PENGUIN_DUTIES = ['🎁 Gift her a penguin', '👜 Carry her bag', '🥤 Fetch her a drink', '🍪 Bring her a snack', '💺 Save her a seat', '🚪 Hold a door for her', '🐧 Tell her a penguin fact'];
 const isQueen = () => /esther/i.test(window.AGENT_NAME || '') && /🐧/.test(window.AGENT_NAME || '');
 const penguinKey = () => 'penguins_' + (window.PKEY || '');
 const penguinsFound = () => { try { return JSON.parse(store.get(penguinKey()) || '[]'); } catch (x) { return []; } };
