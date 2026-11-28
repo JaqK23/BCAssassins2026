@@ -231,14 +231,14 @@ function loadOS(app){
 }
 const pushOK = () => !EMBEDDED && location.protocol === 'https:' && 'Notification' in window && 'serviceWorker' in navigator;
 let pushDone = '';
-function autoPush(p){   // already allowed: make sure this phone is tagged to this player
-  if (!pushOK() || Notification.permission !== 'granted' || pushDone === p.id) return; pushDone = p.id;
+function autoPush(p, hq){   // already allowed: make sure this phone is tagged to this player (an HQ phone stays tagged to HQ)
+  if ((!hq && store.get('adminCode')) || !pushOK() || Notification.permission !== 'granted' || pushDone === p.id) return; pushDone = p.id;
   loadOS(p.app).then(OS => OS.login(p.id)).catch(() => { pushDone = ''; });
 }
-function pushCard(p){
-  if (!p || EMBEDDED) return null;
+function pushCard(p, hq){
+  if (!p || EMBEDDED || (!hq && store.get('adminCode'))) return null;
   if (pushOK() && Notification.permission === 'granted') return null;
-  const c = el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 Alerts' }), el('div', { class:'hint', text:'Get a ping when you are got, when your target changes, when an agent falls, or when HQ wants your report.' })]);
+  const c = el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 Alerts' }), el('div', { class:'hint', text: hq ? 'Get a ping when a kill is contested or a wall post is reported.' : 'Get a ping when you are got, when your target changes, when an agent falls, or when HQ wants your report.' })]);
   if (isIOS() && !standalone()) c.appendChild(el('div', { class:'hint', style:'margin-top:6px', text:'iPhone: add this app to your Home Screen first (see below), open it from there, then turn alerts on.' }));
   else if (!pushOK()) c.appendChild(el('div', { class:'hint', style:'margin-top:6px', text:'This browser can\'t do alerts. Try Chrome, or the installed app.' }));
   else if (Notification.permission === 'denied') c.appendChild(el('div', { class:'hint', style:'margin-top:6px', text:'Alerts are blocked for this site. Allow them in your browser settings, then reload.' }));
@@ -643,6 +643,7 @@ function Control(code){
     root.replaceChildren(w, el('nav', { class:'tabs' }, tabsDef.map(([k,i,l]) => el('button', { class: tab === k ? 'on' : '', on:{ click: () => { tab = k; store.set('ctab', k); render(); window.scrollTo(0,0); } } }, [el('span', { class:'i', text:i }), l]))));
   }
   function live(w){
+    if (D.push) { autoPush(D.push, true); const pc = pushCard(D.push, true); if (pc) w.append(pc); }
     const pend = D.kills.filter(k => k.status === 'Disputed');
     const rc = el('div', { class:'card' + (pend.length ? ' hi' : '') }, [el('div', { class:'label', text:'⚖️ Contested kills (' + pend.length + ')' })]);
     if (!pend.length) rc.appendChild(el('div', { class:'hint', text:'Nothing contested. Kills stand on their own.' }));
