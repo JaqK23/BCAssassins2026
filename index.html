@@ -854,7 +854,7 @@ function Presenter(code){
     const cloud = el('div', { class:'cloud', id:'cloud' }), qr = el('div', { id:'qr' });
     const panel = el('div', { class:'wallp' }, [el('div', { class:'q', id:'wq', text: sl.q || '' }), cloud,
       el('div', { class:'join' }, [qr, el('div', { text:'Players: Agent app → Wall tab. Not playing? Scan this.' })])]);
-    const bar = el('div', { class:'pbar' }, [el('button', { class:'b-dark', text:'◀', on:{ click: prev } }), el('button', { class:'b-dark', text:'▶', on:{ click: next } }),
+    const bar = el('div', { class:'pbar' }, [el('button', { class:'b-dark', text:'⏮ Start', on:{ click: () => { i = 0; show(); } } }), el('button', { class:'b-dark', text:'◀', on:{ click: prev } }), el('button', { class:'b-dark', text:'▶', on:{ click: next } }),
       el('button', { class:'b-amber', text:'⏸ Timeout', on:{ click: () => api('adminWall', { c:code, mode:'pause', minutes:2 }).then(() => toast('Timeout')) } }),
       el('button', { class:'b-red', text:'⛔ Wall off', on:{ click: () => api('adminWall', { c:code, mode:'off' }).then(() => toast('Wall off')) } }),
       el('button', { class:'b-green', text:'Wall on', on:{ click: () => api('adminWall', { c:code, mode:'open' }).then(() => toast('Wall on')) } }),
@@ -892,7 +892,7 @@ function Presenter(code){
   }
   function next(){ if (i < slides.length - 1) { i++; show(); } }
   function prev(){ if (i > 0) { i--; show(); } }
-  addEventListener('keydown', e => { if (['ArrowRight','PageDown',' ','Enter'].includes(e.key)) { e.preventDefault(); next(); } if (['ArrowLeft','PageUp','Backspace'].includes(e.key)) { e.preventDefault(); prev(); } if (e.key === 'r') load(); });
+  addEventListener('keydown', e => { if (['ArrowRight','PageDown',' ','Enter'].includes(e.key)) { e.preventDefault(); next(); } if (['ArrowLeft','PageUp','Backspace'].includes(e.key)) { e.preventDefault(); prev(); } if (e.key === 'r') load(); if (e.key === 'Home') { i = 0; show(); } });
   setInterval(poll, 2500);
   load().catch(e => root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text:e.message })])));
 }
