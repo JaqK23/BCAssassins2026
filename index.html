@@ -235,6 +235,9 @@ function installCard(){
 }
 /* Notifications (OneSignal). The phone is tagged with a hash of the player's code, so HQ can alert just them. */
 let OSP = null;
+// keep OneSignal's own warnings, so the alert test can show why it failed
+window.OSLOG = []; ['error', 'warn'].forEach(k => { const f = console[k]; console[k] = function(...a){ try { const t = a.map(x => x && x.message ? x.message : typeof x === 'string' ? x : JSON.stringify(x)).join(' '); if (/onesignal|push|subscri|vapid|service ?worker/i.test(t)) { OSLOG.push(t.slice(0, 200)); if (OSLOG.length > 6) OSLOG.shift(); } } catch (e) {} return f.apply(console, a); }; });
+window.addEventListener('unhandledrejection', e => { try { const t = String(e.reason && e.reason.message || e.reason); if (/onesignal|push|subscri|vapid/i.test(t)) { OSLOG.push(t.slice(0, 200)); if (OSLOG.length > 6) OSLOG.shift(); } } catch (x) {} });
 function loadOS(app){
   window.OS_APP = app;
   if (OSP) return OSP;
@@ -259,7 +262,11 @@ function autoPush(p, hq){   // already allowed: make sure this phone is tagged t
 async function fixSub(OS, id){
   await OS.login(id);
   const ps = OS.User && OS.User.PushSubscription;
-  if (ps && (!ps.optedIn || !ps.token)) { try { await ps.optIn(); } catch (e) {} }
+  if (ps && (!ps.optedIn || !ps.token)) {
+    try { if (!ps.token) { const base = location.pathname.replace(/[^/]*$/, ''), reg = await navigator.serviceWorker.getRegistration(base + 'push/'); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); await ps.optOut(); } } catch (e) {}
+    try { await ps.optIn(); } catch (e) {}
+    for (let n = 0; n < 10 && !ps.token; n++) await new Promise(r => setTimeout(r, 500));   // give OneSignal a few seconds to register the new token
+  }
   return ps ? { optedIn: !!ps.optedIn, token: !!ps.token, sub: ps.id || '' } : {};
 }
 function alertTest(p){ if (p) window.OS_APP = p.app;   // ask the server to send this phone a test alert, and write each step into the card (it survives redraws)
@@ -277,6 +284,7 @@ function alertTest(p){ if (p) window.OS_APP = p.app;   // ask the server to send
       say('Permission: ' + (window.Notification ? Notification.permission : 'none') + ' · alert worker: ' + (reg ? (reg.active ? 'running' : 'installing') : 'MISSING') + ' · browser push: ' + (sub ? 'yes' : 'NO')
         + ' · OneSignal: ' + (ps ? (ps.optedIn ? 'subscribed' : 'NOT subscribed') + (ps.token ? '' : ', no token') : 'not loaded'));
     } catch (x) { say('Phone check failed: ' + x.message); }
+    if ((window.OSLOG || []).length) say('OneSignal notes: ' + OSLOG.join(' | '));
     if (noPush && pushOK()) { say('No browser push, so trying to get one…'); say(await wait(forcePush(), 15000, 'Google push').catch(x => '[' + x.message + ']')); }
     try { const r = await wait(api(window.CUR && window.CUR.hq ? 'adminPushTest' : 'pushTest', { c: window.CUR && window.CUR.code }), 20000, 'HQ'); say('HQ: ' + (r.msg || 'Sent.')); }
     catch (x) { say('HQ: ' + x.message); }
