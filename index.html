@@ -355,6 +355,10 @@ function Agent(code){
         twoTap('⚖️ Contest this kill', 'Tap again: send to the deputy', 'b-ghost', () => act('contest', { id:S.gotMe.id, f:{ text: why.value, witnesses: picked, otherWitness: other.value } }, 'Sent. Deputy Lianna will rule.'))]));
       out.push(c);
     }
+    if (S.unmask) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'🕵️ Your victim gave themselves up' }),
+      el('div', { text:S.unmask.victim + ' reported their own death, so they now know who you are. Did you actually get them? If not, they tried to unmask you and you outsmarted them: the kill is yours anyway.' }),
+      el('div', { class:'row' }, [el('button', { class:'b-dark b-small', text:'🗡️ Yes, I got them', on:{ click: () => act('contest', { id:S.unmask.id, f:{ unmask:'real' } }, 'Noted. Nice work.') } }),
+        el('button', { class:'b-amber b-small', text:'😏 Never touched them', on:{ click: () => act('contest', { id:S.unmask.id, f:{ unmask:'fake' } }, 'Outsmarted! The kill is yours anyway.') } })])]));
     (S.rulings || []).forEach(r => out.push(el('div', { class:'card' }, [el('div', { class:'label', text:'⚖️ Ruling' }), el('div', { text:r })])));
     if (S.myDispute) {
       const ex = el('textarea', { placeholder:'Tell the deputy what happened.' });
@@ -388,7 +392,7 @@ function Agent(code){
     const acts = el('div', { class:'card' });
     if (!dead && S.phase === 'live') {
       if (S.target) acts.appendChild(el('button', { class:'b-red', text:'🗡️ I got my target', on:{ click: claimSheet } }));
-      acts.appendChild(twoTap('💀 I\'ve been got', 'Tap again: I am really out', 'b-dark', () => act('died', {}, 'RIP. Your target has passed to your killer.')));
+      acts.appendChild(twoTap('💀 I\'ve been got', 'Sure? You\'ll be OUT. Tap again', 'b-dark', () => act('died', {}, 'RIP. Your target has passed to your killer.')));
     }
     if (S.lastKill && !S.myDispute) { const why = el('textarea', { placeholder:'What is wrong with it?' });
       acts.appendChild(el('details', {}, [el('summary', { class:'hint', text:'Something wrong with your kill on ' + S.lastKill.victim + '? Contest it' }), why,
