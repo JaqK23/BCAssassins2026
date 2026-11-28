@@ -355,6 +355,7 @@ function Agent(code){
         twoTap('⚖️ Contest this kill', 'Tap again: send to the deputy', 'b-ghost', () => act('contest', { id:S.gotMe.id, f:{ text: why.value, witnesses: picked, otherWitness: other.value } }, 'Sent. Deputy Lianna will rule.'))]));
       out.push(c);
     }
+    (S.rulings || []).forEach(r => out.push(el('div', { class:'card' }, [el('div', { class:'label', text:'⚖️ Ruling' }), el('div', { text:r })])));
     if (S.myDispute) {
       const ex = el('textarea', { placeholder:'Tell the deputy what happened.' });
       out.push(el('div', { class:'card bad' }, [el('div', { class:'label', text:'⚖️ Disputed kill with ' + S.myDispute.other }), el('div', { class:'hint', text:'Deputy Lianna will rule. Give your side so she can decide.' }),
@@ -698,6 +699,7 @@ function Control(code){
       w.append(el('div', { class:'card', id:'kill-' + k.id }, [
         el('b', { text:k.assassin + ' 🗡️ ' + k.victim }),
         el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || 'weapon?') + (k.weaponBonus ? ' ⭐' : '') + (k.bounty && k.bounty !== 'No' ? ' · ' + (k.bounty === 'Yes' ? 'kill line ✅' : '“' + k.bounty + '” ✅') : '') + ' · ' + k.points + ' pts' }),
+        k.ruling ? el('div', { class:'meta', text:'⚖️ ' + k.ruling }) : null,
         el('div', {}, [repBtn(kr, 'Killer'), repBtn(vr, 'Victim'), el('button', { class:'b-small b-dark', text:'👻 Last words & whisper', on:{ click: () => show('ghost', ghostView) } })]),
         box,
         el('details', { style:'margin-top:10px', open: !!openAdj[k.id], on:{ toggle: e => { openAdj[k.id] = e.target.open; } } }, [el('summary', { class:'meta', text:'Adjust weapon, kill line, points, time' }),
