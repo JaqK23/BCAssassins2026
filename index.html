@@ -118,6 +118,16 @@ const EMBEDDED = !!(BOOT && BOOT.embedded);
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }, del(k){ try { localStorage.removeItem(k); } catch(e){} } };
 
 /* ================= HELPERS ================= */
+// auto-refresh redraws the screen: keep any expanded section open, and any half-typed text, so nothing snaps shut mid-use
+function keepUI(root, draw){
+  if (window.FRESH_UI) { window.FRESH_UI = false; return draw(); }   // straight after the player sends something: start clean
+  const open = new Set(), txt = {};
+  root.querySelectorAll('details[open] > summary').forEach(x => open.add(x.textContent));
+  root.querySelectorAll('textarea').forEach(t => { if (t.value && t.placeholder) txt[t.placeholder] = t.value; });
+  draw();
+  root.querySelectorAll('details > summary').forEach(x => { if (open.has(x.textContent)) x.parentNode.open = true; });
+  root.querySelectorAll('textarea').forEach(t => { if (!t.value && txt[t.placeholder]) t.value = txt[t.placeholder]; });
+}
 function el(tag, attrs, kids){
   const e = document.createElement(tag);
   for (const k in (attrs||{})) {
@@ -449,7 +459,7 @@ function Agent(code){
     const nav0 = NAV;
     try {
       S = await api(a, Object.assign({ c: code }, data || {})); store.set('st_' + code, JSON.stringify(S));
-      if (NAV === nav0) { form = null; render(); }   // only redraw if they haven't moved on to something else
+      if (NAV === nav0) { form = null; window.FRESH_UI = true; render(); }   // only redraw if they haven't moved on to something else
       if (S.note) toast(S.note, 7000); else if (ok) toast(ok);
     }
     catch (e) { toast(e.message, 5000); if (/Hold your fire/.test(e.message)) { form = null; sheet = null; DIRTY = false; tab = 'mission'; load(); } }
@@ -471,7 +481,7 @@ function Agent(code){
     else if (tab === 'rules') w.append(...rulesView().filter(Boolean));
     else if (tab === 'wall') w.appendChild(wallView(code, S.wall, () => load(true), t => wallTimer = t));
     else w.append(...missionView().filter(Boolean));
-    root.replaceChildren(w, tabs());
+    keepUI(root, () => root.replaceChildren(w, tabs()));
     window.scrollTo(0, form ? 0 : window.scrollY);
   }
   function rulesView(){
@@ -571,10 +581,13 @@ function Agent(code){
         twoTap('⚖️ Contest my kill', 'Tap again: send to the deputy', 'b-ghost', () => act('contest', { id:S.lastKill.id, f:{ text: why.value } }, 'Sent. Deputy Lianna will rule.'))])); }
     // one chance to ask HQ for a new target (a declined ask doesn't use it up)
     if (S.phase === 'live' && S.status === 'Alive' && S.target) {
+      if (S.reassignAt && Date.now() - S.reassignAt < 6 * 3600000 && (S.reassign === 'declined' || S.reassign === 'approved'))   // HQ's answer stays on screen for 6 hours
+        out.push(el('div', { class:'card ' + (S.reassign === 'approved' ? 'rlive' : 'rdead') }, [el('div', { class:'label', text:'🔁 HQ ruling · ' + fmtTime(S.reassignAt) }),
+          el('div', { text: S.reassign === 'approved' ? 'HQ said yes: you have a new target. Check your target, Agent.' : 'HQ said no to a new target. Keep hunting, Agent. You can ask again later.' })]));
       if (S.reassign === 'pending') acts.appendChild(el('div', { class:'hint', text:'🔁 Your new target request is with HQ.' }));
-      else if (S.reassign !== 'approved') { const why = el('textarea', { placeholder:'Optional: why? (e.g. they never leave their room)' });
-        acts.appendChild(el('details', {}, [el('summary', { class:'hint', text:'🔁 Stuck on your target? Ask HQ for a new one (once only)' }), why,
-          twoTap('🔁 Ask for a new target', 'Tap again: send to HQ', 'b-ghost', () => act('reassign', { why: why.value }, 'Sent. HQ will decide.'))])); }
+      else if (S.reassign !== 'approved') { const why = el('textarea', { placeholder:'Optional: why? (e.g. they never leave their room)', on:{ input: e => { window.RA_WHY = e.target.value; } } }); why.value = window.RA_WHY || '';
+        acts.appendChild(el('details', { open: !!window.RA_OPEN, on:{ toggle: e => { window.RA_OPEN = e.target.open; } } }, [el('summary', { class:'hint', text:'🔁 Stuck on your target? Ask HQ for a new one (once only)' }), why,
+          twoTap('🔁 Ask for a new target', 'Tap again: send to HQ', 'b-ghost', () => { window.RA_OPEN = false; window.RA_WHY = ''; return act('reassign', { why: why.value }, 'Sent. HQ will decide.'); })])); }
     }
     if (S.canWhisper) acts.appendChild(el('button', { class:'b-dark', style:'background:#3b4a5e', text:'👻 Send your ghost whisper', on:{ click: whisperSheet } }));
     acts.appendChild(el('button', { class:'b-ghost', text:'🕵️ Report a failed attempt or gossip', on:{ click: () => { NAV++; form = { id:'', role:'Attempt / gossip' }; render(); } } }));
