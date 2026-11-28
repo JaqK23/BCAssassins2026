@@ -300,7 +300,7 @@ function Agent(code){
     try {
       S = await api(a, Object.assign({ c: code }, data || {})); store.set('st_' + code, JSON.stringify(S));
       if (NAV === nav0) { form = null; render(); }   // only redraw if they haven't moved on to something else
-      if (ok) toast(ok);
+      if (S.note) toast(S.note, 7000); else if (ok) toast(ok);
     }
     catch (e) { toast(e.message, 5000); }
   }
