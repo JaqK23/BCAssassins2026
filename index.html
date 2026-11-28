@@ -672,7 +672,7 @@ function Control(code){
     const local = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
     const weapons = ['Spoon', 'Straw'].concat(D.days.filter(d => d.weapon && d.start <= Date.now()).map(d => d.weapon)).filter((x, i, a) => a.indexOf(x) === i);
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Murders, latest first' }), el('div', { class:'hint', text: owed + ' report' + (owed === 1 ? '' : 's') + ' still owed. Tap a button to read a report, or nudge if it is missing.' })]));
-    const kills = D.kills.filter(k => k.status === 'Confirmed').sort((a, b) => b.at - a.at);
+    const kills = D.kills.filter(k => k.status === 'Confirmed' || k.status === 'Disputed' || (k.status === 'Rejected' && /^Overruled/.test(k.how || ''))).sort((a, b) => b.at - a.at);
     if (!kills.length) w.append(el('div', { class:'card hint', text:'No murders yet.' }));
     kills.forEach(k => {
       const reps = D.reports.filter(r => r.kill === k.id);
@@ -688,7 +688,7 @@ function Control(code){
       const ghostView = () => el('div', { style:'margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px' }, [
         el('div', { style:'color:var(--gold);font-style:italic', text: vr && vr.lastWords ? 'Last words: "' + vr.lastWords + '"' : 'No last words yet.' }),
         wh.length ? el('div', {}, wh.map(x => el('div', { style:'margin-top:6px' + (x.hidden ? ';opacity:.4' : '') }, [el('b', { text:'👻 "' + x.text + '"' }), el('div', { class:'meta', text:'Whispered to ' + x.to + ' · ' + fmtTime(x.time) })]))) : el('div', { class:'meta', style:'margin-top:6px', text:'No whisper sent yet.' })]);
-      const repBtn = (r, label) => !r ? null : r.status === 'Filed'
+      const repBtn = (r, label) => !r || r.status === 'Void' ? null : r.status === 'Filed'
         ? el('button', { class:'b-small b-dark', text:'📄 ' + label, on:{ click: () => show(r.id, () => repView(r)) } })
         : el('a', { class:'btn b-small b-green', target:'_blank', href: nudge(r), text:'💬 Nudge ' + label.toLowerCase() });
       const wsel = el('select', { style:'width:auto;display:inline-block;padding:8px', on:{ change: e => act('adminBonus', { id:k.id, field:'weapon', value:e.target.value }, 'Weapon set') } },
@@ -696,8 +696,12 @@ function Control(code){
       wsel.value = k.weapon || '';
       const ov = el('input', { value:k.override, placeholder:'auto', inputmode:'numeric', style:'width:80px;display:inline-block;padding:8px', on:{ focus: () => editing = true, blur: e => { editing = false; if (e.target.value !== k.override) act('adminBonus', { id:k.id, field:'override', value:e.target.value }, 'Points set'); } } });
       const tm = el('input', { type:'datetime-local', value: local(k.at), style:'width:auto;display:inline-block;padding:8px', on:{ focus: () => editing = true, blur: e => { editing = false; if (e.target.value && e.target.value !== local(k.at)) act('adminBonus', { id:k.id, field:'time', value: new Date(e.target.value).toISOString() }, 'Time of death changed'); } } });
-      w.append(el('div', { class:'card', id:'kill-' + k.id }, [
-        el('b', { text:k.assassin + ' 🗡️ ' + k.victim }),
+      const out = k.status === 'Rejected';
+      w.append(el('div', { class:'card' + (out ? ' bad' : ''), id:'kill-' + k.id, style: out ? 'opacity:.75' : '' }, [
+        el('b', { style: out ? 'text-decoration:line-through' : '', text:k.assassin + ' 🗡️ ' + k.victim }), out ? el('span', { class:'pill r', text:'OVERRULED · does not count' }) : k.status === 'Disputed' ? el('span', { class:'pill a', text:'CONTESTED' }) : null,
+        k.victimSays ? el('div', { class:'meta', style:'white-space:pre-wrap', text:'💀 ' + k.victim + ' said: ' + k.victimSays }) : null,
+        k.assassinSays ? el('div', { class:'meta', style:'white-space:pre-wrap', text:'🗡️ ' + k.assassin + ' said: ' + k.assassinSays }) : null,
+        (k.witnesses || []).length ? el('div', { class:'meta', text:'Witnesses: ' + k.witnesses.map(x => x.name + ' (' + x.status + ')').join(', ') }) : null,
         el('div', { class:'meta', text: fmtTime(k.at) + ' · ' + (k.weapon || 'weapon?') + (k.weaponBonus ? ' ⭐' : '') + (k.bounty && k.bounty !== 'No' ? ' · ' + (k.bounty === 'Yes' ? 'kill line ✅' : '“' + k.bounty + '” ✅') : '') + ' · ' + k.points + ' pts' }),
         k.ruling ? el('div', { class:'meta', text:'⚖️ ' + k.ruling }) : null,
         el('div', {}, [repBtn(kr, 'Killer'), repBtn(vr, 'Victim'), el('button', { class:'b-small b-dark', text:'👻 Last words & whisper', on:{ click: () => show('ghost', ghostView) } })]),
@@ -757,7 +761,7 @@ function Control(code){
       const url = el('input', { value:m.cartoon, placeholder:'Cartoon image link', on:{ focus: () => editing = true, blur: () => editing = false } });
       const file = el('input', { type:'file', accept:'image/*', class:'hidden' });
       file.addEventListener('change', async () => { const line = el('div', { class:'meta', text:'Uploading…' }); card.append(line); const u = await uploadFile('adminUpload', code, file.files[0], line); if (u) act('adminPresRow', { id:m.id, patch:{ cartoon:u } }, 'Cartoon saved'); });
-      const card = el('details', { class:'card' }, [el('summary', {}, ['#' + m.n + ' ' + m.assassin + ' → ' + m.victim + ' ', el('span', { class:'pill ' + (m.show ? 'g' : 'r'), text: m.show ? 'showing' : 'hidden' }), m.cartoon ? el('span', { class:'pill a', text:'🖼' }) : null]),
+      const card = el('details', { class:'card' }, [el('summary', {}, ['#' + m.n + ' ' + m.assassin + ' → ' + m.victim + ' ', el('span', { class:'pill ' + (m.show && !m.overruled ? 'g' : 'r'), text: m.overruled ? 'overruled: not in the show' : m.show ? 'showing' : 'hidden' }), m.cartoon ? el('span', { class:'pill a', text:'🖼' }) : null]),
         m.cartoon ? el('img', { src: driveImg(m.cartoon, 600), style:'width:100%;border-radius:10px;margin-top:10px' }) : null,
         el('label', { text:'Story (no names = better guessing)' }), story,
         el('label', { text:'Cartoon prompt (names removed)' }), el('div', { class:'meta', text:m.prompt }),
