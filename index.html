@@ -236,6 +236,7 @@ function installCard(){
 /* Notifications (OneSignal). The phone is tagged with a hash of the player's code, so HQ can alert just them. */
 let OSP = null;
 function loadOS(app){
+  window.OS_APP = app;
   if (OSP) return OSP;
   const base = location.pathname.replace(/[^/]*$/, '');
   OSP = new Promise((res, rej) => {
@@ -261,7 +262,7 @@ async function fixSub(OS, id){
   if (ps && (!ps.optedIn || !ps.token)) { try { await ps.optIn(); } catch (e) {} }
   return ps ? { optedIn: !!ps.optedIn, token: !!ps.token, sub: ps.id || '' } : {};
 }
-function alertTest(){   // ask the server to send this phone a test alert right now, and show what this phone's subscription looks like
+function alertTest(p){ if (p) window.OS_APP = p.app;   // ask the server to send this phone a test alert right now, and show what this phone's subscription looks like
   return el('button', { class:'b-small b-dark', style:'margin:8px 0 0 6px', text:'🧪 Send me a test alert', on:{ click: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Sending…';
     let local = ''; try {
       const base = location.pathname.replace(/[^/]*$/, ''), reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(base + 'push/');
@@ -269,8 +270,23 @@ function alertTest(){   // ask the server to send this phone a test alert right 
       const OS = window.OneSignal, ps = OS && OS.User && OS.User.PushSubscription;
       local = ' [This phone: permission ' + (window.Notification ? Notification.permission : 'none') + ', alert worker ' + (reg ? (reg.active ? 'running' : 'installing') : 'MISSING') + ', browser push ' + (sub ? 'yes' : 'NO')
         + (ps ? ', OneSignal ' + (ps.optedIn ? 'subscribed' : 'NOT subscribed') + (ps.token ? '' : ', no token') : ', OneSignal not loaded') + ']'; } catch (x) { local = ' [check failed: ' + x.message + ']'; }
+    // no browser push: try to get one directly, so we see the browser's own reason (and often fix it)
+    if (/browser push NO/.test(local) && window.CUR && pushOK()) local += ' ' + await forcePush();
     try { const r = await api(window.CUR && window.CUR.hq ? 'adminPushTest' : 'pushTest', { c: window.CUR && window.CUR.code }); toast((r.msg || 'Sent.') + local, 9000); }
     catch (x) { toast('Test failed: ' + x.message + local, 9000); } b.disabled = false; b.textContent = '🧪 Send me a test alert'; } } });
+}
+async function forcePush(){
+  try {
+    const app = window.OS_APP || '', base = location.pathname.replace(/[^/]*$/, ''), reg = await navigator.serviceWorker.getRegistration(base + 'push/');
+    if (!reg) return '[no alert worker]';
+    const cfg = await (await fetch('https://onesignal.com/api/v1/sync/' + app + '/web')).json();
+    const find = o => { if (!o || typeof o !== 'object') return ''; for (const k in o) { if (/vapid_public_key/i.test(k) && typeof o[k] === 'string') return o[k]; const r = find(o[k]); if (r) return r; } return ''; };
+    const key = find(cfg); if (!key) return '[OneSignal sent no push key: check Settings, Web, Site URL is https://jaqk23.github.io]';
+    const b64 = key.replace(/-/g, '+').replace(/_/g, '/'), raw = atob(b64 + '==='.slice((b64.length + 3) % 4)), u8 = Uint8Array.from(raw, c => c.charCodeAt(0));
+    await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8 });
+    const OS = window.OneSignal; if (OS && OS.User && OS.User.PushSubscription) { try { await OS.User.PushSubscription.optOut(); await OS.User.PushSubscription.optIn(); } catch (e) {} }
+    return '[Fixed: this phone now has browser push. Reload, then test again.]';
+  } catch (e) { return '[Browser refused push: ' + (e.name || '') + ' ' + (e.message || e) + ']'; }
 }
 function alertFix(p){   // a manual "re-connect" for when alerts are allowed but nothing arrives
   return el('button', { class:'b-small b-dark', style:'margin-top:8px', text:'🔄 Re-connect alerts on this phone', on:{ click: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Re-connecting…';
@@ -288,7 +304,7 @@ const ALERT_HELP = [
   ['Alerts are on but nothing arrives', 'Check Do Not Disturb or Focus, battery saver, and your phone\'s notification settings for the browser or app. Ask HQ for a test.']];
 function alertHelp(p){
   return el('details', { style:'margin-top:8px' }, [el('summary', { class:'hint', style:'cursor:pointer', text:'Alerts not working?' }),
-    el('div', { class:'list', style:'margin-top:6px' }, ALERT_HELP.map(([h, t]) => el('div', {}, [el('b', { text:h }), el('div', { class:'hint', text:t })]))), p && !EMBEDDED ? alertFix(p) : null, p && !EMBEDDED ? alertTest() : null]);
+    el('div', { class:'list', style:'margin-top:6px' }, ALERT_HELP.map(([h, t]) => el('div', {}, [el('b', { text:h }), el('div', { class:'hint', text:t })]))), p && !EMBEDDED ? alertFix(p) : null, p && !EMBEDDED ? alertTest(p) : null]);
 }
 function pushCard(p, hq){
   if (!p || EMBEDDED || (!hq && store.get('adminCode'))) return null;
@@ -773,7 +789,7 @@ function Control(code){
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Latest' }), el('div', { class:'list' }, D.log.slice(0, 25).map(l => el('div', {}, [el('span', { class:'meta', text: fmtTime(l.time) + ' · ' + l.who + ' ' }), l.what])))]));
     const ic = installCard(); if (ic) w.append(ic);
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Speed' }), speedCheck(), el('button', { class:'b-ghost', text:'Run stress test (25 fake players at once)', on:{ click: () => stressTest(code, D) } })]));
-    if (D.push && !EMBEDDED) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 HQ alerts on this phone' }), el('div', {}, [alertFix(D.push), alertTest()]), alertHelp()]));
+    if (D.push && !EMBEDDED) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 HQ alerts on this phone' }), el('div', {}, [alertFix(D.push), alertTest(D.push)]), alertHelp()]));
     if (D.who === 'Jaq') w.append(el('div', { class:'card bad' }, [el('div', { class:'label', text:'Danger zone' }), twoTap('End the game now', 'Tap again: END IT', 'b-red', () => act('adminEndNow', {}, 'Game over'))]));
   }
   function rules(w){
