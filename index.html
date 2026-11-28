@@ -560,7 +560,7 @@ function Control(code){
     if (c) { c.scrollIntoView({ block:'center' }); c.style.outline = '2px solid var(--gold)'; setTimeout(() => c.style.outline = '', 2500); }
   }
   const root = $('root');
-  let loading = false, working = 0;
+  let loading = false, working = 0, speedResult = '';
   async function load(){
     if (loading) return; loading = true;
     try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!busyScreen() && !working) render(); }
@@ -621,14 +621,14 @@ function Control(code){
       el('button', { class:'b-small b-dark', text:'Open the Wall tab', on:{ click: () => { tab = 'wall'; store.set('ctab', tab); render(); } } })]);
   }
   function speedCheck(){
-    const out = el('div', { class:'meta' });
+    const out = el('div', { class:'meta', style:'font-weight:700;color:var(--gold)', text: speedResult });
     const b = el('button', { class:'b-ghost', text:'⚡ Speed check (about 20 seconds)', on:{ click: async () => {
-      b.disabled = true; out.textContent = 'Timing…';
+      if (working) return; working++; b.disabled = true; out.textContent = 'Timing… (about 20 seconds)'; toast('⚡ Timing… about 20 seconds', 20000);
       const t = async (a, d) => { const r = []; for (let n = 0; n < 3; n++) { const s0 = Date.now(); try { await api(a, d); r.push(Date.now() - s0); } catch (e) { r.push(-1); } } r.sort((x, y) => x - y); return r[1]; };
       const pc = (D.players[0] || {}).code;
       const ping = await t('ping', {}), st = pc ? await t('state', { c: pc }) : 0, ad = await t('admin', { c: code });
-      out.textContent = 'Google round trip ' + ping + ' ms · player screen ' + st + ' ms · control room ' + ad + ' ms. (Under 1500 is fine; -1 means it failed.)';
-      b.disabled = false; } } });
+      speedResult = 'Google round trip ' + ping + ' ms · player screen ' + st + ' ms · control room ' + ad + ' ms. (Under 1500 is fine; -1 means it failed.)';
+      working = 0; render(); toast('⚡ ' + speedResult, 15000); } } });
     return el('div', {}, [b, out]);
   }
   function circle(w){
