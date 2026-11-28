@@ -261,6 +261,17 @@ async function fixSub(OS, id){
   if (ps && (!ps.optedIn || !ps.token)) { try { await ps.optIn(); } catch (e) {} }
   return ps ? { optedIn: !!ps.optedIn, token: !!ps.token, sub: ps.id || '' } : {};
 }
+function alertTest(){   // ask the server to send this phone a test alert right now, and show what this phone's subscription looks like
+  return el('button', { class:'b-small b-dark', style:'margin:8px 0 0 6px', text:'🧪 Send me a test alert', on:{ click: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Sending…';
+    let local = ''; try {
+      const base = location.pathname.replace(/[^/]*$/, ''), reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(base + 'push/');
+      const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription().catch(() => null) : null;
+      const OS = window.OneSignal, ps = OS && OS.User && OS.User.PushSubscription;
+      local = ' [This phone: permission ' + (window.Notification ? Notification.permission : 'none') + ', alert worker ' + (reg ? (reg.active ? 'running' : 'installing') : 'MISSING') + ', browser push ' + (sub ? 'yes' : 'NO')
+        + (ps ? ', OneSignal ' + (ps.optedIn ? 'subscribed' : 'NOT subscribed') + (ps.token ? '' : ', no token') : ', OneSignal not loaded') + ']'; } catch (x) { local = ' [check failed: ' + x.message + ']'; }
+    try { const r = await api(window.CUR && window.CUR.hq ? 'adminPushTest' : 'pushTest', { c: window.CUR && window.CUR.code }); toast((r.msg || 'Sent.') + local, 9000); }
+    catch (x) { toast('Test failed: ' + x.message + local, 9000); } b.disabled = false; b.textContent = '🧪 Send me a test alert'; } } });
+}
 function alertFix(p){   // a manual "re-connect" for when alerts are allowed but nothing arrives
   return el('button', { class:'b-small b-dark', style:'margin-top:8px', text:'🔄 Re-connect alerts on this phone', on:{ click: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Re-connecting…';
     try { if (!pushOK()) throw new Error('This browser can\'t do alerts.'); const OS = await loadOS(p.app); if (Notification.permission !== 'granted') await OS.Notifications.requestPermission();
@@ -277,7 +288,7 @@ const ALERT_HELP = [
   ['Alerts are on but nothing arrives', 'Check Do Not Disturb or Focus, battery saver, and your phone\'s notification settings for the browser or app. Ask HQ for a test.']];
 function alertHelp(p){
   return el('details', { style:'margin-top:8px' }, [el('summary', { class:'hint', style:'cursor:pointer', text:'Alerts not working?' }),
-    el('div', { class:'list', style:'margin-top:6px' }, ALERT_HELP.map(([h, t]) => el('div', {}, [el('b', { text:h }), el('div', { class:'hint', text:t })]))), p && !EMBEDDED ? alertFix(p) : null]);
+    el('div', { class:'list', style:'margin-top:6px' }, ALERT_HELP.map(([h, t]) => el('div', {}, [el('b', { text:h }), el('div', { class:'hint', text:t })]))), p && !EMBEDDED ? alertFix(p) : null, p && !EMBEDDED ? alertTest() : null]);
 }
 function pushCard(p, hq){
   if (!p || EMBEDDED || (!hq && store.get('adminCode'))) return null;
@@ -371,6 +382,7 @@ function CodeEntry(){
 
 /* ================= AGENT (player) ================= */
 function Agent(code){
+  window.CUR = { code, hq:false };
   let S = null, tab = 'mission', form = null, timer = null, wallTimer = null, uploads = [], sheet = null;
   const root = $('root');
   const quietNow = () => form || sheet || ARMED || busyScreen();
@@ -684,6 +696,7 @@ function GuestWall(gcode){
 
 /* ================= CONTROL ROOM (Jaq + Lianna) ================= */
 function Control(code){
+  window.CUR = { code, hq:true };
   let D = null, tab = store.get('ctab') || 'live', editing = false, q = '';
   const openRep = {}, openAdj = {}; let agentFilter = 'all', jumpTo = '';
   function leaderCard(){
@@ -704,7 +717,7 @@ function Control(code){
     if (c) { c.scrollIntoView({ block:'center' }); c.style.outline = '2px solid var(--gold)'; setTimeout(() => c.style.outline = '', 2500); }
   }
   const root = $('root');
-  let loading = false, working = 0, speedResult = '';
+  let loading = false, working = 0, speedResult = store.get('speedResult') || '';   // kept on this device, so a reload doesn't lose it
   async function load(){
     if (loading) return; loading = true;
     try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!busyScreen() && !working) render(); }
@@ -760,10 +773,10 @@ function Control(code){
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Latest' }), el('div', { class:'list' }, D.log.slice(0, 25).map(l => el('div', {}, [el('span', { class:'meta', text: fmtTime(l.time) + ' · ' + l.who + ' ' }), l.what])))]));
     const ic = installCard(); if (ic) w.append(ic);
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Speed' }), speedCheck(), el('button', { class:'b-ghost', text:'Run stress test (25 fake players at once)', on:{ click: () => stressTest(code, D) } })]));
+    if (D.push && !EMBEDDED) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 HQ alerts on this phone' }), el('div', {}, [alertFix(D.push), alertTest()]), alertHelp()]));
     if (D.who === 'Jaq') w.append(el('div', { class:'card bad' }, [el('div', { class:'label', text:'Danger zone' }), twoTap('End the game now', 'Tap again: END IT', 'b-red', () => act('adminEndNow', {}, 'Game over'))]));
   }
   function rules(w){
-    if (D.push) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 HQ alerts on this phone' }), alertHelp(D.push)]));
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'📜 The rules (what players see)' }), el('div', { class:'hint', text:'Edit them in the Rules tab of the sheet.' }),
       el('div', { class:'list' }, (D.rules || []).map(r => el('div', {}, [el('b', { text:r.h }), el('div', { text:r.t })])))]));
     if (D.days && D.days.length) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Days, weapons and kill lines (secret)' }), el('div', { class:'list' }, D.days.map(d => el('div', {}, [el('b', { text:d.name + ' · ' + (d.weapon || '-') }), el('div', { class:'meta', text:fmtTime(d.start) }), el('div', {}, (d.lines || []).map(l => el('div', { text:'“' + l + '”' })))])))]));
@@ -785,6 +798,7 @@ function Control(code){
       const pc = (D.players[0] || {}).code;
       const ping = await t('ping', {}), st = pc ? await t('state', { c: pc }) : 0, ad = await t('admin', { c: code });
       speedResult = 'Google round trip ' + ping + ' ms · player screen ' + st + ' ms · control room ' + ad + ' ms. (Under 1500 is fine; -1 means it failed.)';
+      speedResult = new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) + ': ' + speedResult; store.set('speedResult', speedResult);
       working = 0; render(); toast('⚡ ' + speedResult, 15000); } } });
     return el('div', {}, [b, out]);
   }
