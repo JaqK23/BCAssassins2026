@@ -781,7 +781,13 @@ function Control(code){
     });
   }
   try { const c = JSON.parse(store.get('ad_' + code) || 'null'); if (c && c.players) { D = c; render(); } } catch (e) {}
-  load(); setInterval(() => { if (document.visibilityState === 'visible' && !busyScreen() && !ARMED && !working) load(); }, 15000);
+  // every 4 seconds ask Google only "has anything changed?" (cheap), and reload when it has; a full reload every minute as a backstop
+  let lastVer = '', tick = 0;
+  load(); setInterval(async () => {
+    if (document.visibilityState !== 'visible' || busyScreen() || ARMED || working) return;
+    tick++;
+    try { const r = await api('adminVer', { c: code }); if (r.v !== lastVer || tick % 15 === 0) { const first = !lastVer; lastVer = r.v; if (!first || tick % 15 === 0) load(); } } catch (e) {}
+  }, 4000);
 }
 
 /* Stress test: hammers the API like 25 phones at once (wall posts go to a hidden test question). */
