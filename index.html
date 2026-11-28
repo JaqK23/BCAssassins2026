@@ -216,6 +216,38 @@ function installCard(){
   else c.appendChild(el('div', { class:'hint', text: isIOS() ? 'iPhone: tap Share (the square with the arrow), then "Add to Home Screen".' : 'Android: tap ⋮ in Chrome, then "Install app" or "Add to Home screen".' }));
   return c;
 }
+/* Notifications (OneSignal). The phone is tagged with a hash of the player's code, so HQ can alert just them. */
+let OSP = null;
+function loadOS(app){
+  if (OSP) return OSP;
+  const base = location.pathname.replace(/[^/]*$/, '');
+  OSP = new Promise((res, rej) => {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async OS => { try { await OS.init({ appId: app, serviceWorkerPath: base.slice(1) + 'push/OneSignalSDKWorker.js', serviceWorkerParam: { scope: base + 'push/' }, allowLocalhostAsSecureOrigin: true }); res(OS); } catch (e) { rej(e); } });
+    const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; sc.onerror = () => rej(new Error('Could not load notifications')); document.head.appendChild(sc);
+  });
+  OSP.catch(() => { OSP = null; });
+  return OSP;
+}
+const pushOK = () => !EMBEDDED && location.protocol === 'https:' && 'Notification' in window && 'serviceWorker' in navigator;
+let pushDone = '';
+function autoPush(p){   // already allowed: make sure this phone is tagged to this player
+  if (!pushOK() || Notification.permission !== 'granted' || pushDone === p.id) return; pushDone = p.id;
+  loadOS(p.app).then(OS => OS.login(p.id)).catch(() => { pushDone = ''; });
+}
+function pushCard(p){
+  if (!p || EMBEDDED) return null;
+  if (pushOK() && Notification.permission === 'granted') return null;
+  const c = el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 Alerts' }), el('div', { class:'hint', text:'Get a ping when you are got, when your target changes, when an agent falls, or when HQ wants your report.' })]);
+  if (isIOS() && !standalone()) c.appendChild(el('div', { class:'hint', style:'margin-top:6px', text:'iPhone: add this app to your Home Screen first (see below), open it from there, then turn alerts on.' }));
+  else if (!pushOK()) c.appendChild(el('div', { class:'hint', style:'margin-top:6px', text:'This browser can\'t do alerts. Try Chrome, or the installed app.' }));
+  else if (Notification.permission === 'denied') c.appendChild(el('div', { class:'hint', style:'margin-top:6px', text:'Alerts are blocked for this site. Allow them in your browser settings, then reload.' }));
+  else c.appendChild(el('button', { class:'b-amber', style:'margin-top:8px', text:'🔔 Turn on alerts', on:{ click: async e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Asking your phone…';
+    try { const OS = await loadOS(p.app); await OS.Notifications.requestPermission(); if (Notification.permission === 'granted') { await OS.login(p.id); pushDone = p.id; toast('🔔 Alerts on. HQ can reach you now.'); c.remove(); } else { b.disabled = false; b.textContent = '🔔 Turn on alerts'; toast('Alerts not allowed. You can turn them on later.'); } }
+    catch (x) { b.disabled = false; b.textContent = '🔔 Turn on alerts'; toast('Could not turn on alerts: ' + x.message, 6000); } } } }));
+  return c;
+}
 if ('serviceWorker' in navigator && !EMBEDDED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* Files: upload as base64 to Drive */
@@ -311,6 +343,7 @@ function Agent(code){
     catch (e) { toast(e.message, 5000); }
   }
   function header(){
+    if (S.push) autoPush(S.push);
     window.AGENT_NAME = S.name; document.title = (S.status === 'Alive' ? '🕵️ ' : '👻 ') + S.name; window.PKEY = code + '_' + (S.gameId || '1');
     return el('header', { class:'top', style:'position:relative' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:'Agent ' + S.name })]);
   }
@@ -322,9 +355,9 @@ function Agent(code){
     clearInterval(wallTimer); sheet = null; DIRTY = false;
     const w = el('div', { class:'wrap' }, [header()]);
     if (form) w.appendChild(reportForm());
-    else if (tab === 'rules') w.append(...rulesView());
+    else if (tab === 'rules') w.append(...rulesView().filter(Boolean));
     else if (tab === 'wall') w.appendChild(wallView(code, S.wall, () => load(true), t => wallTimer = t));
-    else w.append(...missionView());
+    else w.append(...missionView().filter(Boolean));
     root.replaceChildren(w, tabs());
     window.scrollTo(0, form ? 0 : window.scrollY);
   }
@@ -341,7 +374,7 @@ function Agent(code){
       const skew = Date.now() - S.now;
       const iv = setInterval(() => { if (!document.body.contains(cd)) return clearInterval(iv); const left = S.start - (Date.now() - skew); cd.textContent = fmtLeft(left); if (left <= 0) { clearInterval(iv); load(); } }, 1000);
       out.push(el('div', { class:'card hi center', style:'position:relative' }, [penguin(5, 'position:absolute;left:14px;bottom:10px'), el('div', { class:'label', text:'Your target is revealed in' }), cd, el('div', { class:'hint', text:'Midnight, Vegas time, Wednesday night. Keep this app handy.' })]));
-      out.push(installCard());
+      out.push(pushCard(S.push), installCard());
       out.push(el('div', { class:'card', style:'position:relative' }, [penguin(1, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'While you wait' }), el('div', { text:'Read the rules (tab below). Collect spoons and straws. Trust nobody.' })]));
       return out;
     }
@@ -407,7 +440,7 @@ function Agent(code){
     acts.appendChild(el('button', { class:'b-ghost', text:'🕵️ Report a failed attempt or gossip', on:{ click: () => { NAV++; form = { id:'', role:'Attempt / gossip' }; render(); } } }));
     if (S.whatsapp) acts.appendChild(el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' reporting: '), target:'_blank', text:'💬 WhatsApp Jaq instead' }));
     out.push(acts);
-    out.push(installCard());
+    out.push(pushCard(S.push), installCard());
     window.S_PB = S.penguinBonus; const duty = penguinDutyCard(S.eggs); if (duty) out.unshift(duty);
     out.push(el('div', { class:'center', style:'margin-top:4px' }, [lana()]));
     return out;
@@ -702,7 +735,7 @@ function Control(code){
     const nudge = r => waLink(P(r.player).phone, 'Agent ' + r.player + ', HQ is still waiting for your report (' + r.role + '). Open your app: ' + (P(r.player).link || ''));
     const local = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
     const weapons = ['Spoon', 'Straw'].concat(D.days.filter(d => d.weapon && d.start <= Date.now()).map(d => d.weapon)).filter((x, i, a) => a.indexOf(x) === i);
-    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Murders, latest first' }), el('div', { class:'hint', text: owed + ' report' + (owed === 1 ? '' : 's') + ' still owed. Tap a button to read a report, or nudge if it is missing.' })]));
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Murders, latest first' }), el('div', { class:'hint', text: owed + ' report' + (owed === 1 ? '' : 's') + ' still owed. Tap a button to read a report, or nudge if it is missing.' }), D.pushOn && owed ? el('button', { class:'b-amber', style:'margin-top:8px', text:'🔔 Ping everyone who owes a report', on:{ click: () => act('adminNudge', {}, 'Pinged') } }) : null]));
     const kills = D.kills.filter(k => k.status === 'Confirmed' || k.status === 'Disputed' || (k.status === 'Rejected' && /^Overruled/.test(k.how || ''))).sort((a, b) => b.at - a.at);
     if (!kills.length) w.append(el('div', { class:'card hint', text:'No murders yet.' }));
     kills.forEach(k => {
@@ -721,7 +754,7 @@ function Control(code){
         wh.length ? el('div', {}, wh.map(x => el('div', { style:'margin-top:6px' + (x.hidden ? ';opacity:.4' : '') }, [el('b', { text:'👻 "' + x.text + '"' }), el('div', { class:'meta', text:'Whispered to ' + x.to + ' · ' + fmtTime(x.time) })]))) : el('div', { class:'meta', style:'margin-top:6px', text:'No whisper sent yet.' })]);
       const repBtn = (r, label) => !r || r.status === 'Void' ? null : r.status === 'Filed'
         ? el('button', { class:'b-small b-dark', text:'📄 ' + label, on:{ click: () => show(r.id, () => repView(r)) } })
-        : el('a', { class:'btn b-small b-green', target:'_blank', href: nudge(r), text:'💬 Nudge ' + label.toLowerCase() });
+        : el('span', {}, [el('a', { class:'btn b-small b-green', target:'_blank', href: nudge(r), text:'💬 Nudge ' + label.toLowerCase() }), D.pushOn ? el('button', { class:'b-small b-amber', text:'🔔 Ping', on:{ click: () => act('adminNudge', { player: r.player }, 'Pinged ' + r.player) } }) : null]);
       const wsel = el('select', { style:'width:auto;display:inline-block;padding:8px', on:{ change: e => act('adminBonus', { id:k.id, field:'weapon', value:e.target.value }, 'Weapon set') } },
         [el('option', { value:'', text:'⚠️ Weapon not reported' })].concat(weapons.concat(k.weapon && weapons.indexOf(k.weapon) < 0 ? [k.weapon] : []).map(x => el('option', { value:x, text:x }))));
       wsel.value = k.weapon || '';
