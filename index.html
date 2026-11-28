@@ -361,7 +361,7 @@ function Agent(code){
   const root = $('root');
   const quietNow = () => form || sheet || ARMED || busyScreen();
   async function load(quiet){
-    try { S = await api('state', { c: code }); store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); }
+    try { S = await api('state', { c: code }); store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); syncPenguins(); }
     catch (e) {
       if (e.net) { if (S) { if (!quiet) toast(e.message, 4000); } else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'No signal from HQ' }), el('p', { text:e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: () => load() } })])])); return; }
       if (!quiet || !S) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'Unknown agent' }), el('p', { text:e.message }), el('button', { class:'b-dark', text:'Try another code', on:{ click: CodeEntry } })])])); } }
@@ -498,7 +498,7 @@ function Agent(code){
     // 👑 the Penguin Queen's request: she can post one once she has all 5 penguins; loyal subjects (all 5 found) see it at the top
     if (isQueen() && eggHas('penguins')) {
       const t = el('input', { maxlength:140, value: S.decree ? S.decree.text : '', placeholder:'e.g. A cup of tea, please. Or a penguin fact.' });
-      const quick = ['🥤 A drink, please', '🍪 A snack, please', '💺 Save me a seat', '🐧 Tell me a penguin fact'].map(x => el('button', { class:'b-small b-dark', text:x, on:{ click: () => act('decree', { text:x }, '👑 Your subjects have been told.') } }));
+      const quick = ['🥤 A drink, please', '🍪 A snack, please', '💺 Save me a seat', '🐧 Tell me a penguin fact', '🐧 Give me a penguin'].map(x => el('button', { class:'b-small b-dark', text:x, on:{ click: () => act('decree', { text:x }, '👑 Your subjects have been told.') } }));
       out.unshift(el('div', { class:'card hi' }, [el('div', { class:'label', text:'👑 Your royal request' + (S.decree ? ' (live)' : '') }), S.court ? el('div', { style:'font-weight:700;margin:4px 0', text:'🐧 ' + S.court.waiting + ' waiting to do your bidding · ' + S.court.served + ' have served' }) : null, el('div', { class:'hint', text:'Your loyal subjects (everyone who found all 5 penguins) get an alert and see this at the top of their app. Tap a quick one, or type your own.' }), el('div', { class:'row', style:'flex-wrap:wrap;margin:6px 0' }, quick), t,
         el('div', { class:'row', style:'margin-top:8px' }, [el('button', { class:'b-amber', text: S.decree ? 'Update request' : 'Send request', on:{ click: () => act('decree', { text: t.value }, '👑 Your subjects have been told.') } }),
           S.decree ? el('button', { class:'b-ghost', text:'Withdraw', on:{ click: () => act('decree', { text:'' }, 'Request withdrawn.') } }) : null])]));
@@ -570,6 +570,10 @@ function Agent(code){
       S.whatsapp ? el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' report (' + form.role + '): '), target:'_blank', text:'💬 Big video? WhatsApp it' }) : null]);
   }
   window.REFRESH = () => { if (S && !form) render(); };
+  // penguins found on this phone before the server kept them: send them up once, so the Queen and HQ can count them
+  let pgSynced = false;
+  async function syncPenguins(){ if (pgSynced || !S || S.phase === 'before') return; pgSynced = true; const have = (S.eggs || '').split(',');
+    for (const n of penguinsFound()) { const k = 'pg' + n; if (have.indexOf(k) < 0 && !/penguins/.test(S.eggs || '')) { try { S = await api('egg', { c: code, kind: k }); window.EGGS = S.eggs || ''; store.set('st_' + code, JSON.stringify(S)); } catch (e) {} } } }
   window.EGG_QUIET = kind => { if (S && S.phase !== 'before' && !eggHas(kind)) api('egg', { c: code, kind }).then(r => { S = r; window.EGGS = r.eggs || ''; store.set('st_' + code, JSON.stringify(S)); }).catch(() => {}); };
   window.EGG = async (kind, loud) => {
     if (!S) return false;
@@ -728,12 +732,13 @@ function Control(code){
     const court = ct && (ct.waiting.length || ct.served.length || ct.request) ? el('div', { class:'card' }, [el('div', { class:'label', text:'👑 Penguin Queen' }),
       el('div', { text: ct.request ? 'Request: ' + ct.request.text + ' (' + fmtTime(ct.request.at) + ')' : 'No request yet.' }),
       el('div', { class:'meta', style:'margin-top:4px', text:'Waiting (' + ct.waiting.length + '): ' + (ct.waiting.join(', ') || 'nobody') }),
-      el('div', { class:'meta', text:'Served (' + ct.served.length + '): ' + (ct.served.join(', ') || 'nobody') })]) : null;
+      el('div', { class:'meta', text:'Served (' + ct.served.length + '):' + (ct.served.length ? '' : ' nobody') })].concat(ct.served.map(n => { const d = (ct.did || {})[n];
+        return el('div', { style:'margin-left:8px' }, ['✅ ', el('b', { text:n }), d && d.req ? ': ' + d.req : d ? ': (no request at the time)' : '', d ? el('span', { class:'meta', text:' · ' + fmtTime(d.at) }) : null]); }))) : null;
     const ra = (D.reassigns || []).length ? el('div', { class:'card hi' }, [el('div', { class:'label', text:'🔁 New target requests (' + D.reassigns.length + ')' })].concat(D.reassigns.map(r => el('div', { style:'margin-top:8px' }, [
       el('b', { text:r.name }), el('span', { class:'meta', text:' hunting ' + r.target + ' · ' + fmtTime(r.at) }), r.why ? el('div', { style:'white-space:pre-wrap', text:'"' + r.why + '"' }) : null,
       el('div', { class:'row' }, [twoTap('✔ Give new target', 'Tap again: reshuffle', 'b-green b-small', () => act('adminReassign', { name:r.name, yes:true }, r.name + ' has a new target')),
         twoTap('✖ Say no', 'Tap again: decline', 'b-dark b-small', () => act('adminReassign', { name:r.name, yes:false }, 'Declined'))])])))) : null;
-    w.append(rc); if (ra) w.append(ra); w.append(leaderCard(), wallFeedCard()); if (court) w.append(court);
+    w.append(rc); if (ra) w.append(ra); if (court) w.append(court); w.append(leaderCard(), wallFeedCard());
     const alive = D.players.filter(p => p.status === 'Alive').length, ghosts = D.players.filter(p => p.status === 'Dead').length;
     const phase = D.phase === 'before' ? 'Starts in ' + fmtLeft(D.start - D.now) : D.phase === 'ended' ? 'Game over' : (D.day ? D.day.name + ': ' + (D.day.weapon || '-') + ' · ' + (D.day.bounty || '-') : 'Live');
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Game' }), el('div', { style:'font-weight:700', text:phase }),
