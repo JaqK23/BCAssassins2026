@@ -403,11 +403,11 @@ function Agent(code){
     return out;
   }
   function claimSheet(){
-    let weapon = S.weapons[S.weapons.length - 1];
+    let weapon = S.weapons[0];   // Spoon by default
     NAV++;
     const box = el('div', { class:'card hi', style:'position:relative' }, [penguin(5, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'Kill report: ' + S.target }), el('div', { class:'hint', text:'What did you use?' })]);
     const wbtns = S.weapons.map(w => { const b = el('button', { class:'b-small b-dark', text:w + (S.day && w === S.day.weapon ? ' ⭐' : '') , on:{ click: () => { weapon = w; wbtns.forEach(x => x.classList.remove('armed')); b.classList.add('armed'); } } }); return b; });
-    wbtns[wbtns.length - 1].classList.add('armed');
+    wbtns[0].classList.add('armed');
     box.append(el('div', {}, wbtns));
     let line = '';
     const free = ((S.day && S.day.lines) || []).filter(l => (S.usedLines || []).indexOf(l) < 0);
