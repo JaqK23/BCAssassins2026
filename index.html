@@ -138,6 +138,7 @@ async function api(a, data){
   try { r = await fetch(API, { method:'POST', body: JSON.stringify(Object.assign({ a }, data || {})), redirect:'follow' }); }
   catch (e) { const x = new Error('Can\'t reach HQ right now. Check your signal and try again.'); x.net = true; throw x; }
   let j; try { j = await r.json(); } catch (e) { const x = new Error('HQ is busy. Try again in a moment.'); x.net = true; throw x; }
+  if (j.pq && a !== 'flush') fetch(API, { method:'POST', body: JSON.stringify({ a:'flush' }), redirect:'follow' }).catch(() => {});   // send waiting alerts without making anyone wait
   if (j.err) throw new Error(j.err.replace(/^Exception: /, ''));
   return j.ok;
 }
@@ -251,7 +252,20 @@ const pushOK = () => !EMBEDDED && location.protocol === 'https:' && 'Notificatio
 let pushDone = '';
 function autoPush(p, hq){   // already allowed: make sure this phone is tagged to this player (an HQ phone stays tagged to HQ)
   if ((!hq && store.get('adminCode')) || !pushOK() || Notification.permission !== 'granted' || pushDone === p.id) return; pushDone = p.id;
-  loadOS(p.app).then(OS => OS.login(p.id)).catch(() => { pushDone = ''; });
+  loadOS(p.app).then(OS => fixSub(OS, p.id)).catch(() => { pushDone = ''; });
+}
+// Browser says "allowed" but OneSignal can still hold a dead or never-subscribed entry: opt it back in, then tag it
+async function fixSub(OS, id){
+  await OS.login(id);
+  const ps = OS.User && OS.User.PushSubscription;
+  if (ps && (!ps.optedIn || !ps.token)) { try { await ps.optIn(); } catch (e) {} }
+  return ps ? { optedIn: !!ps.optedIn, token: !!ps.token, sub: ps.id || '' } : {};
+}
+function alertFix(p){   // a manual "re-connect" for when alerts are allowed but nothing arrives
+  return el('button', { class:'b-small b-dark', style:'margin-top:8px', text:'🔄 Re-connect alerts on this phone', on:{ click: async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Re-connecting…';
+    try { if (!pushOK()) throw new Error('This browser can\'t do alerts.'); const OS = await loadOS(p.app); if (Notification.permission !== 'granted') await OS.Notifications.requestPermission();
+      const r = await fixSub(OS, p.id); pushDone = p.id; toast(r.optedIn && r.token ? '🔔 Re-connected. Alerts should arrive now.' : 'Still not connected. Brave: Shields off, and turn on "Use Google services for push messaging". Then try again.', 8000); }
+    catch (x) { toast('Could not re-connect: ' + (x.message || x), 8000); } b.disabled = false; b.textContent = '🔄 Re-connect alerts on this phone'; } } });
 }
 const ALERT_HELP = [
   ['"Could not turn on alerts" or an ad blocker', 'Brave: tap the lion icon and turn Shields off for this site. Other blockers (uBlock, Edge or Firefox strict mode): allow this site. Reload and tap again.'],
@@ -261,9 +275,9 @@ const ALERT_HELP = [
   ['Brave on Android still fails', 'Brave Settings, Privacy and security, turn on "Use Google services for push messaging".'],
   ['"Alerts are not set up yet"', 'That one is on HQ. Message Jaq.'],
   ['Alerts are on but nothing arrives', 'Check Do Not Disturb or Focus, battery saver, and your phone\'s notification settings for the browser or app. Ask HQ for a test.']];
-function alertHelp(){
+function alertHelp(p){
   return el('details', { style:'margin-top:8px' }, [el('summary', { class:'hint', style:'cursor:pointer', text:'Alerts not working?' }),
-    el('div', { class:'list', style:'margin-top:6px' }, ALERT_HELP.map(([h, t]) => el('div', {}, [el('b', { text:h }), el('div', { class:'hint', text:t })])))]);
+    el('div', { class:'list', style:'margin-top:6px' }, ALERT_HELP.map(([h, t]) => el('div', {}, [el('b', { text:h }), el('div', { class:'hint', text:t })]))), p && !EMBEDDED ? alertFix(p) : null]);
 }
 function pushCard(p, hq){
   if (!p || EMBEDDED || (!hq && store.get('adminCode'))) return null;
@@ -274,11 +288,11 @@ function pushCard(p, hq){
   else if (Notification.permission === 'denied') c.appendChild(el('div', { class:'hint', style:'margin-top:6px', text:'Alerts are blocked for this site. Allow them in your browser settings, then reload.' }));
   else c.appendChild(el('button', { class:'b-amber', style:'margin-top:8px', text:'🔔 Turn on alerts', on:{ click: async e => {
     const b = e.currentTarget; b.disabled = true; b.textContent = 'Asking your phone…';
-    try { const OS = await loadOS(p.app); await OS.Notifications.requestPermission(); if (Notification.permission === 'granted') { await OS.login(p.id); pushDone = p.id; toast('🔔 Alerts on. HQ can reach you now.'); c.remove(); } else { b.disabled = false; b.textContent = '🔔 Turn on alerts'; toast('Alerts not allowed. You can turn them on later.'); } }
+    try { const OS = await loadOS(p.app); await OS.Notifications.requestPermission(); if (Notification.permission === 'granted') { await fixSub(OS, p.id); pushDone = p.id; toast('🔔 Alerts on. HQ can reach you now.'); c.remove(); } else { b.disabled = false; b.textContent = '🔔 Turn on alerts'; toast('Alerts not allowed. You can turn them on later.'); } }
     catch (x) { b.disabled = false; b.textContent = '🔔 Turn on alerts'; const hd = c.querySelector('details'); if (hd) hd.open = true; const m = x.message || '';
       toast(/not configured/i.test(m) ? 'Alerts are not set up yet. Tell HQ.' : /already init/i.test(m) ? 'Reload the page, then tap Turn on alerts once.'
         : 'Could not turn on alerts. ' + (navigator.brave ? 'Brave: tap the lion icon and turn Shields off for this site, then reload and try again.' : 'An ad blocker may be stopping it: allow this site, reload and try again.'), 9000); } } } }));
-  c.appendChild(alertHelp());
+  c.appendChild(alertHelp(p));
   return c;
 }
 if ('serviceWorker' in navigator && !EMBEDDED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -398,7 +412,7 @@ function Agent(code){
   function rulesView(){
     return [el('div', { class:'card' }, [el('div', { class:'label', text:'The rules' }),
       el('div', { class:'list' }, S.rules.map(r => el('div', {}, [el('b', { text:r.h }), el('div', { text:r.t })])))]),
-      S.push ? el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 Alerts help' }), alertHelp()]) : null,
+      S.push ? el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 Alerts help' }), alertHelp(S.push)]) : null,
       S.whatsapp ? el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' here: '), target:'_blank', text:'💬 Message Jaq on WhatsApp' }) : null,
       el('div', { class:'hint center' }, ['Your code: ' + code + ' · keep it secret ', penguin(2)])];
   }
@@ -498,8 +512,8 @@ function Agent(code){
     // 👑 the Penguin Queen's request: she can post one once she has all 5 penguins; loyal subjects (all 5 found) see it at the top
     if (isQueen() && eggHas('penguins')) {
       const t = el('input', { maxlength:140, value: S.decree ? S.decree.text : '', placeholder:'e.g. A cup of tea, please. Or a penguin fact.' });
-      const quick = ['🥤 A drink, please', '🍪 A snack, please', '💺 Save me a seat', '🐧 Tell me a penguin fact', '🐧 Give me a penguin'].map(x => el('button', { class:'b-small b-dark', text:x, on:{ click: () => act('decree', { text:x }, '👑 Your subjects have been told.') } }));
-      out.unshift(el('div', { class:'card hi' }, [el('div', { class:'label', text:'👑 Your royal request' + (S.decree ? ' (live)' : '') }), S.court ? el('div', { style:'font-weight:700;margin:4px 0', text:'🐧 ' + S.court.waiting + ' waiting to do your bidding · ' + S.court.served + ' have served' }) : null, el('div', { class:'hint', text:'Your loyal subjects (everyone who found all 5 penguins) get an alert and see this at the top of their app. Tap a quick one, or type your own.' }), el('div', { class:'row', style:'flex-wrap:wrap;margin:6px 0' }, quick), t,
+      const quick = ['🥤 A drink, please', '🍪 A snack, please', '💺 Save me a seat', '🐧 Tell me a penguin fact', '🐧 Give me a penguin'].map(x => el('button', { class:'b-small ' + (S.decree && S.decree.text === x ? 'b-amber' : 'b-dark'), text:(S.decree && S.decree.text === x ? '✅ ' : '') + x, on:{ click: e => { const b = e.currentTarget; b.disabled = true; b.textContent = '👑 Sending…'; act('decree', { text:x }, '👑 Your subjects have been told.'); } } }));
+      out.unshift(el('div', { class:'card hi' }, [el('div', { class:'label', text:'👑 Your royal request' + (S.decree ? ' (live)' : '') }), S.decree ? el('div', { class:'q', style:'margin:4px 0', text:'Live now: ' + S.decree.text }) : null, S.court ? el('div', { style:'font-weight:700;margin:4px 0', text:'🐧 ' + S.court.waiting + ' waiting to do your bidding · ' + S.court.served + ' have served' }) : null, el('div', { class:'hint', text:'Your loyal subjects (everyone who found all 5 penguins) get an alert and see this at the top of their app. Tap a quick one, or type your own.' }), el('div', { class:'row', style:'flex-wrap:wrap;margin:6px 0' }, quick), t,
         el('div', { class:'row', style:'margin-top:8px' }, [el('button', { class:'b-amber', text: S.decree ? 'Update request' : 'Send request', on:{ click: () => act('decree', { text: t.value }, '👑 Your subjects have been told.') } }),
           S.decree ? el('button', { class:'b-ghost', text:'Withdraw', on:{ click: () => act('decree', { text:'' }, 'Request withdrawn.') } }) : null])]));
     } else if (S.decree && penguinsFound().length >= 5 && !duty) out.unshift(el('div', { class:'card hi' }, [el('div', { class:'label', text:'👑 The Penguin Queen requests' }), el('div', { class:'q', text: S.decree.text }), el('div', { class:'hint', text:'Only her loyal subjects can see this. Be discreet.' })]));
@@ -580,7 +594,7 @@ function Agent(code){
     if ((S.eggs || '').split(',').indexOf(kind) > -1) { if (loud) { DIRTY = false; render(); toast('👑 Already done. The Queen thanks you.', 4000); } return true; }
     if (S.phase === 'before') { if (loud) toast('🐧 Bonus points open when the game starts. Try again then.', 5000); return false; }
     try { S = await api('egg', { c: code, kind }); window.EGGS = S.eggs || ''; store.set('st_' + code, JSON.stringify(S)); if (!form) render(); toast(kind === 'lana' ? '🍌 Lana Banana gave you secret bonus points!' : '👑 The Penguin Queen is pleased. Bonus points added!', 4500); return true; }
-    catch (e) { if (loud) toast('Not sent: ' + e.message + ' Tap it again.', 6000); return false; }
+    catch (e) { if (/Too slow/.test(e.message)) { toast('🐧 ' + e.message, 6000); load(); return false; } if (loud) toast('Not sent: ' + e.message + ' Tap it again.', 6000); return false; }
   };
   try { const c = JSON.parse(store.get('st_' + code) || 'null'); if (c && c.name) { S = c; render(); } } catch (e) {}
   if (document.visibilityState === 'visible' || !S) setTimeout(() => load(!!S), S ? 0 : Math.random() * 1500); timer = setInterval(() => { if (!quietNow() && document.visibilityState === 'visible') { if (tab !== 'wall') load(true); else checkWho(); } }, 20000);
@@ -749,6 +763,7 @@ function Control(code){
     if (D.who === 'Jaq') w.append(el('div', { class:'card bad' }, [el('div', { class:'label', text:'Danger zone' }), twoTap('End the game now', 'Tap again: END IT', 'b-red', () => act('adminEndNow', {}, 'Game over'))]));
   }
   function rules(w){
+    if (D.push) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 HQ alerts on this phone' }), alertHelp(D.push)]));
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'📜 The rules (what players see)' }), el('div', { class:'hint', text:'Edit them in the Rules tab of the sheet.' }),
       el('div', { class:'list' }, (D.rules || []).map(r => el('div', {}, [el('b', { text:r.h }), el('div', { text:r.t })])))]));
     if (D.days && D.days.length) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Days, weapons and kill lines (secret)' }), el('div', { class:'list' }, D.days.map(d => el('div', {}, [el('b', { text:d.name + ' · ' + (d.weapon || '-') }), el('div', { class:'meta', text:fmtTime(d.start) }), el('div', {}, (d.lines || []).map(l => el('div', { text:'“' + l + '”' })))])))]));
