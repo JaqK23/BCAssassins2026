@@ -877,9 +877,9 @@ function Presenter(code){
       const sl = slides[i]; if (!sl) return;
       const r = await api('wallFeed', { c:code, key: sl.key });
       const cloud = $('cloud'); if (!cloud) return;
-      const paused = r.info.mode !== 'open';
+      const paused = r.info.mode !== 'open' || !r.info.pres;
       cloud.parentElement.querySelectorAll('.paused').forEach(x => x.remove());
-      if (paused) cloud.parentElement.appendChild(el('div', { class:'paused', text: r.info.mode === 'off' ? 'Wall off' : r.info.mode === 'waiting' ? 'Wall opens with the next question' : '⏸ Timeout' + (r.info.note ? ': ' + r.info.note : '') }));
+      if (paused) cloud.parentElement.appendChild(el('div', { class:'paused', text: !r.info.pres ? 'Rehearsal: players can\'t see this. Control room > Wall > 🎬 Presentation mode to go live' : r.info.mode === 'off' ? 'Wall off' : r.info.mode === 'waiting' ? 'Wall opens with the next question' : '⏸ Timeout' + (r.info.note ? ': ' + r.info.note : '') }));
       const groups = {}; r.posts.forEach(p => { const k = p.text.toLowerCase(); (groups[k] = groups[k] || { text:p.text, n:0, ids:[] }).n++; groups[k].ids.push(p.id); });
       const list = Object.values(groups).sort((a, b) => b.n - a.n).slice(0, 40);
       const max = Math.max(1, ...list.map(g => g.n));
