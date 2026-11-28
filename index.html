@@ -169,8 +169,9 @@ function fitText(box){
 }
 function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
   return (d ? d + 'd ' : '') + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0'); }
-/* A live countdown: until is server time, now is the server's clock at that moment, so phone clocks that are off do not matter. */
-function cdown(until, now){ const end = Date.now() + (until - (now || Date.now())); const e = el('div', { class:'cdown' }); e.dataset.end = end; tickC(e); return e; }
+/* A live countdown to a server time. */
+// phone clocks are network-set; the server's 'now' can come from a cached answer and make the countdown jump back, so it is not used
+function cdown(until){ const end = +until; const e = el('div', { class:'cdown' }); e.dataset.end = end; tickC(e); return e; }
 function tickC(e){ const ms = +e.dataset.end - Date.now(); e.textContent = ms > 0 ? '⏳ ' + fmtLeft(ms).replace(/^00:/, '') : '⏳ Any second now'; }
 setInterval(() => document.querySelectorAll('.cdown').forEach(tickC), 1000);
 function fmtTime(t, tz){ if (!t) return ''; return new Date(t).toLocaleString('en-US', { weekday:'short', hour:'numeric', minute:'2-digit', timeZone: tz || 'America/Denver' }); }
@@ -522,7 +523,12 @@ function Agent(code){
     out.push(el('div', { class:'card', style:'position:relative' }, [dead ? penguin(5, 'position:absolute;right:12px;top:10px') : null, el('div', { class:'row' }, [
       el('div', {}, [el('div', { class:'label', text:'Status' }), el('div', { class:'big ' + (dead ? 'ghost' : 'alive'), text: dead ? (S.status === 'Left' ? 'Left' : '👻 Ghost') : 'Alive' })]),
       el('div', { class:'stat' }, [el('b', { text:String(S.points) }), 'points']), el('div', { class:'stat' }, [el('b', { text:String(S.kills) }), 'kills'])]),
-      dead && S.killedBy ? el('div', { class:'hint', text:'Got by ' + S.killedBy + '. Your status is secret: lie freely.' }) : null]));
+      dead && S.killedBy ? el('div', { class:'hint', text:'Got by ' + S.killedBy + '. Your status is secret: lie freely.' }) : null,
+      el('details', { style:'margin-top:10px', open: !!window.PD_OPEN, on:{ toggle: e => { window.PD_OPEN = e.target.open; } } }, [el('summary', { class:'meta', text:'🧮 Where did my points come from?' }),
+        (S.pointsDetail || []).length ? el('table', { style:'margin-top:6px;width:100%' }, S.pointsDetail.map(r => el('tr', {}, [
+          el('td', {}, [el('div', { text:r.what }), el('div', { class:'meta', text:[r.when, r.note].filter(Boolean).join(' · ') })]),
+          el('td', { style:'text-align:right;vertical-align:top;white-space:nowrap', text:(r.pts ? '+' + r.pts : '0') + ' pts' })])))
+          : el('div', { class:'hint', text:'No points yet. Confirmed kills, kill lines and the surprise weapon all count.' })])]));
     if (S.day) out.push(el('div', { class:'card', style:'position:relative' }, [penguin(1, 'position:absolute;right:14px;bottom:10px'), el('div', { class:'label', text:S.day.name + (S.day.endsAt ? ' · changes ' + fmtTime(S.day.endsAt) : '') }),
       el('div', { style:'margin-top:6px' }, [el('span', { class:'pill a', text:'+' + S.pts.weapon + ' pts' }), ' Surprise weapon: ', el('b', { text:S.day.weapon || 'none today' })]),
       el('div', { style:'margin-top:8px' }, [el('span', { class:'pill a', text:'+' + S.pts.bounty + ' pts' }), ' Kill lines (each once):']),
@@ -676,7 +682,7 @@ function wallView(code, info, refresh, setTimer, guestId){
   const outer = el('div'), slideBox = el('div', { class:'mini-slide', style:'display:none' }), feed = el('div', { class:'card', style:'position:relative' }), bar = el('div', { class:'card', 'data-wall':'1', style:'position:sticky;margin-bottom:0;z-index:4;box-shadow:0 -6px 16px rgba(0,0,0,.5);bottom:' + (guestId ? '8px' : 'calc(74px + env(safe-area-inset-bottom))') });
   outer.append(slideBox, feed, bar);
   let first = true, lastTop = -1, lastView = '';
-  const report = id => api('wallReport', { c: code, id }).then(() => { toast('🚩 Reported. It is hidden until HQ takes a look.'); pull(); }).catch(e => toast(e.message));
+  const report = id => api('wallReport', { c: code, id }).then(r => { toast(r && r.kept ? '👍 HQ already checked this one and kept it. Sorry, partner, it stays.' : r && r.already ? '🚩 You already reported this one. HQ has it.' : '🚩 Reported. It is hidden until HQ takes a look.', 5000); pull(); }).catch(e => toast(e.message));
   function paintSlide(v){
     const k = JSON.stringify(v || null); if (k === lastView) return; lastView = k;
     if (!v || !(v.h || v.t)) { slideBox.style.display = 'none'; return; }
@@ -1151,7 +1157,7 @@ function Presenter(code){
       const paused = r.info.mode !== 'open' || !r.info.pres;
       const gl = $('golive'); if (gl) gl.style.display = r.info.pres ? 'none' : '';
       const st = $('wstate'); if (st) {   // small status under the question; tap it to switch the wall
-        const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - r.info.now).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
+        const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - Date.now()).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
         st.textContent = t[0]; st.dataset.s = t[1]; st.dataset.act = !r.info.pres ? 'live' : r.info.mode === 'off' ? 'open' : r.info.mode === 'open' ? 'off' : ''; }
       if (r.info.pres && (r.info.mode === 'paused' || r.info.mode === 'off')) {   // timeout or closed: the wall's contents go and the message takes their place
         const shut = r.info.mode === 'off';
