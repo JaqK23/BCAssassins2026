@@ -214,10 +214,10 @@ function penguin(n, style){
   } } });
 }
 function penguinDutyCard(eggs, decree){
-  if (penguinsFound().length < 5 || /penguins/.test(eggs || '') || isQueen()) return null;
+  if (penguinsFound().length < 5 || window.DUTY_DONE || isQueen()) return null;   // back on duty each new game day
   const pb = (window.S_PB) || 3;
   if (!decree) return el('div', { class:'card hi' }, [el('div', { class:'label', text:'🐧 Penguin duty' }),
-    el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) has not asked for anything yet. When she does, her wish appears here, worth +' + pb + ' bonus points.' })]);
+    el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) has not asked for anything yet. When she does, her wish appears here, worth +' + pb + ' bonus points. You can serve her once each day.' })]);
   return el('div', { class:'card hi' }, [el('div', { class:'label', text:'🐧 Penguin duty' }),
     el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) requests:' }), el('div', { class:'q', style:'margin:6px 0', text: decree.text }),
     el('div', { class:'hint', text:'Keep it low key. The Queen prefers loyal subjects to loud ones. Then claim your +' + pb + ' bonus points.' }),
@@ -595,7 +595,7 @@ function Agent(code){
     if (S.whatsapp) acts.appendChild(el('a', { class:'btn b-green', href: waLink(S.whatsapp, 'Agent ' + S.name + ' reporting: '), target:'_blank', text:'💬 WhatsApp Jaq instead' }));
     out.push(acts);
     out.push(pushCard(S.push), installCard());
-    window.S_PB = S.penguinBonus; const duty = penguinDutyCard(S.eggs, S.decree); if (duty) out.unshift(duty);
+    window.S_PB = S.penguinBonus; window.DUTY_DONE = !!S.dutyDone; const duty = penguinDutyCard(S.eggs, S.decree); if (duty) out.unshift(duty);
     // 👑 the Penguin Queen's request: she can post one once she has all 5 penguins; loyal subjects (all 5 found) see it at the top
     if (isQueen() && eggHas('penguins')) {
       const t = el('input', { maxlength:140, value: S.decree ? S.decree.text : '', placeholder:'e.g. A cup of tea, please. Or a penguin fact.' });
@@ -684,7 +684,7 @@ function Agent(code){
   window.EGG_QUIET = kind => { if (S && S.phase !== 'before' && !eggHas(kind)) api('egg', { c: code, kind }).then(r => { S = r; window.EGGS = r.eggs || ''; store.set('st_' + code, JSON.stringify(S)); }).catch(() => {}); };
   window.EGG = async (kind, loud) => {
     if (!S) return false;
-    if ((S.eggs || '').split(',').indexOf(kind) > -1) { if (loud) { DIRTY = false; render(); toast('👑 Already done. The Queen thanks you.', 4000); } return true; }
+    if (kind === 'penguins' && !isQueen() ? S.dutyDone : (S.eggs || '').split(',').indexOf(kind) > -1) { if (loud) { DIRTY = false; render(); toast('👑 Already done. The Queen thanks you.', 4000); } return true; }
     if (S.phase === 'before') { if (loud) toast('🐧 Bonus points open when the game starts. Try again then.', 5000); return false; }
     try { S = await api('egg', { c: code, kind }); window.EGGS = S.eggs || ''; store.set('st_' + code, JSON.stringify(S)); if (!form) render(); toast(kind === 'lana' ? '🍌 Lana Banana gave you secret bonus points!' : '👑 The Penguin Queen is pleased. Bonus points added!', 4500); return true; }
     catch (e) { if (/Too slow/.test(e.message)) { toast('🐧 ' + e.message, 6000); load(); return false; } if (loud) toast('Not sent: ' + e.message + ' Tap it again.', 6000); return false; }
