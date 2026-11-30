@@ -996,6 +996,7 @@ function Control(code){
     const topic = D.wall.daily ? 'Daily wall: ' + D.wall.key.replace(/^day:/, '') + ' (fresh at midnight)' : D.wall.key === 'pres:closed' ? 'Presentation: closed until the next question slide' : 'Presentation: ' + (D.wall.q || 'this slide');
     w.append(el('div', { class:'card ' + (m === 'open' ? '' : 'bad') }, [el('div', { class:'label', text:'Live wall: ' + m.toUpperCase() + (m === 'paused' ? ' until ' + fmtTime(D.wall.pauseUntil) : '') }),
       el('div', { class:'hint', text:topic }),
+      m === 'open' ? (t => el('div', { class:'row', style:'margin:6px 0' }, [t, el('button', { class:'b-small b-green', text:'Post', on:{ click: () => t.value.trim() ? act('wallPost', { text:t.value }, 'Posted on the wall') : toast('Type something first.') } })]))(el('textarea', { rows:1, maxlength:80, placeholder:'Write on the wall (anonymous, like players)' })) : null,
       m === 'paused' ? null : el('div', { class:'row' }, [el('button', { class:'b-green', text:'Open', on:{ click: () => act('adminWall', { mode:'open' }, 'Wall open') } }), el('button', { class:'b-amber', text:'⏸ Timeout…', on:{ click: () => { tmo.style.display = tmo.style.display ? '' : 'none'; } } })]),
       tmo,
       el('button', { class:'b-red', text:'⛔ OFF (clears the screen)…', on:{ click: () => { offc.style.display = offc.style.display ? '' : 'none'; } } }), offc,
