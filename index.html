@@ -451,7 +451,7 @@ function Agent(code){
   const root = $('root');
   const quietNow = () => form || sheet || ARMED || busyScreen();
   async function load(quiet){
-    try { S = await api('state', { c: code }); store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); syncPenguins(); }
+    try { S = await api('state', { c: code, hq: PARAMS.hq ? 1 : 0 }); store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); syncPenguins(); }
     catch (e) {
       if (e.net) { if (S) { if (!quiet) toast(e.message, 4000); } else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'No signal from HQ' }), el('p', { text:e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: () => load() } })])])); return; }
       if (!quiet || !S) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'Unknown agent' }), el('p', { text:e.message }), el('button', { class:'b-dark', text:'Try another code', on:{ click: CodeEntry } })])])); } }
@@ -750,7 +750,7 @@ function Agent(code){
   try { const c = JSON.parse(store.get('st_' + code) || 'null'); if (c && c.name) { S = c; render(); } } catch (e) {}
   if (document.visibilityState === 'visible' || !S) setTimeout(() => load(!!S), S ? 0 : Math.random() * 1500); timer = setInterval(() => { if (!quietNow() && document.visibilityState === 'visible') { if (tab !== 'wall') load(true); else checkWho(); } }, 20000);
   // on the Wall tab the screen is left alone, but a new target or a death still redraws it, so nobody hunts from an old screen
-  async function checkWho(){ try { const was = S && (S.status + '|' + S.target), n = await api('state', { c: code }); S = n; store.set('st_' + code, JSON.stringify(S)); if (was !== n.status + '|' + n.target && !quietNow()) { tab = 'mission'; render(); toast('🎯 Your mission has changed. Check it now.', 6000); } } catch (e) {} }
+  async function checkWho(){ try { const was = S && (S.status + '|' + S.target), n = await api('state', { c: code, hq: PARAMS.hq ? 1 : 0 }); S = n; store.set('st_' + code, JSON.stringify(S)); if (was !== n.status + '|' + n.target && !quietNow()) { tab = 'mission'; render(); toast('🎯 Your mission has changed. Check it now.', 6000); } } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !quietNow()) load(true); });
 }
 
@@ -969,10 +969,10 @@ function Control(code){
     } } });
     function paint(){
       list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.points - a.points).map(p => {
-        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + ' ', el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
+        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + (p.seen ? ' ' : ' 💤 '), el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
         d.append(el('div', { class:'meta', style:'margin-top:8px', text: p.status === 'Alive' ? 'Target: ' + (p.target || '-') : (p.killedBy ? 'Got by ' + p.killedBy + ' · ' + fmtTime(p.diedAt) : '') }));
         if (p.status === 'Dead') d.append(el('button', { class:'b-small b-dark', text:'🔪 See their murder', on:{ click: () => goMurder(p.name) } }));
-        if (p.link) d.append(el('a', { class:'btn b-small b-dark', target:'_blank', href:p.link, text:'👁️ Open their view' }), el('button', { class:'b-small', text:'Copy link', on:{ click: () => copy(p.link) } }), el('a', { class:'btn b-small b-green', target:'_blank', href: waLink(p.phone, 'Howdy Agent ' + p.name + '! Your secret Assassins app. Keep it secret, add it to your home screen: ' + p.link), text:'💬 Send link' }));
+        if (p.link) d.append(el('a', { class:'btn b-small b-dark', target:'_blank', href:p.link + '&hq=1', text:'👁️ Open their view' }), el('button', { class:'b-small', text:'Copy link', on:{ click: () => copy(p.link) } }), el('a', { class:'btn b-small b-green', target:'_blank', href: waLink(p.phone, 'Howdy Agent ' + p.name + '! Your secret Assassins app. Keep it secret, add it to your home screen: ' + p.link), text:'💬 Send link' }));
         if (p.status === 'Alive') d.append(el('div', { class:'row' }, [twoTap('Rule them out (kill)', 'Tap again: ' + p.name + ' is dead', 'b-red b-small', () => act('adminConfirm', { victim:p.name }, 'Done')), twoTap('Left early', 'Tap again: remove ' + p.name, 'b-dark b-small', () => act('adminLeft', { name:p.name }, 'Removed. Target passed on.')), twoTap('🔀 New hunter', 'Tap again: shuffle who hunts ' + p.name, 'b-dark b-small', () => act('adminNewHunter', { name:p.name }, 'Shuffled. ' + p.name + ' has a new hunter and target.'))]));
         if (p.status === 'Alive') d.append(twoTap('🎟️ Make a guest (not playing)', 'Tap again: ' + p.name + ' becomes a guest', 'b-dark b-small', () => act('adminGuest', { name:p.name, on:1 }, 'Now a guest. Their hunter has their target.')));
         if (p.status === 'Guest') d.append(twoTap('▶️ Make a player', 'Tap again: put ' + p.name + ' in the game', 'b-amber b-small', () => act('adminGuest', { name:p.name, on:0 }, 'Now a player. Slotted into the circle.')));
