@@ -911,7 +911,7 @@ function Control(code){
       el('div', { class:'row', style:'margin-top:10px' }, [el('div', { class:'stat' }, [el('b', { text:String(alive) }), 'alive']), el('div', { class:'stat' }, [el('b', { text:String(ghosts) }), 'ghosts']), el('div', { class:'stat' }, [el('b', { text:String(D.kills.filter(k => k.status === 'Confirmed').length) }), 'kills'])])]));
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Latest' }), el('div', { class:'list', style:'max-height:220px;overflow-y:auto;overscroll-behavior:contain' }, D.log.slice(0, 25).map(l => el('div', {}, [el('span', { class:'meta', text: fmtTime(l.time) + ' · ' + l.who + ' ' }), l.what])))]));
     const ic = installCard(); if (ic) w.append(ic);
-    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Speed' }), speedCheck(), el('button', { class:'b-ghost', text:'Run stress test (25 fake players at once)', on:{ click: () => stressTest(code, D) } })]));
+    w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Speed' }), speedCheck()]));
     if (D.push && !EMBEDDED) w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'🔔 HQ alerts on this phone' }), el('div', {}, [alertToggle(D.push), alertFix(D.push), alertTest(D.push)]), alertHelp()]));
     if (D.who === 'Jaq') w.append(el('div', { class:'card bad' }, [el('div', { class:'label', text:'Danger zone' }), twoTap('End the game now', 'Tap again: END IT', 'b-red', () => act('adminEndNow', {}, 'Game over'))]));
   }
