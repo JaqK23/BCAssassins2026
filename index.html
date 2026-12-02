@@ -942,6 +942,8 @@ function Control(code){
     return el('div', {}, [b, out]);
   }
   function circle(w){
+    if (D.links && D.links.sheet) w.append(el('div', { class:'card' }, [el('a', { class:'btn b-dark', target:'_blank', href: safeUrl(D.links.sheet) || '#', text:'📊 Open the sheet (Keep apart tab)' }),
+      el('div', { class:'hint', text: D.phase === 'before' ? 'Add pairs in A and B, then tick E1 to RESET and make a new circle. F1 shows the result.' : 'Untick Exclude in Players to turn a guest into a player.' })]));
     if (D.brokenCircle) w.append(el('div', { class:'card bad', text:'⚠️ The circle has a gap. Check Current Target in the sheet.' }));
     const loop = el('div', { class:'loop' });
     const add = () => D.circle.forEach((n, i) => loop.appendChild(el('div', {}, [el('span', { text:n }), el('span', { class:'arrow', text:'→ ' + (D.circle[(i + 1) % D.circle.length] || '') })])));
