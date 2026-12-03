@@ -979,6 +979,7 @@ function Control(code){
         if (D.who === 'Jaq') d.append(el('div', { class:'row', style:'align-items:center;margin-top:6px' }, [el('span', { class:'meta', text:'⭐ Bonus: ' + (p.bonus || 0) }),
           el('button', { class:'b-small b-amber', text:'⭐ +1 shoutout', on:{ click: () => act('adminBonus', { name:p.name, n:1, why:'stream shoutout' }, '⭐ +1 for ' + p.name) } }),
           p.bonus ? el('button', { class:'b-small b-ghost', text:'−1', on:{ click: () => act('adminBonus', { name:p.name, n:-1 }, 'Took 1 back') } }) : null]));
+        if (p.word) d.append(el('div', { class:'meta', style:'margin-top:6px', text:'🔖 Secret word: ' + p.word }));
         if ((p.items || []).length) d.append(el('details', { style:'margin-top:8px' }, [el('summary', { style:'cursor:pointer', text:'🧾 Where their ' + p.points + ' points come from' }),
           el('div', { class:'hint', text:'Done by mistake? Cancel that one item. Kills are fixed on the murder itself.' })].concat(p.items.map(it => el('div', { class:'row', style:'align-items:center;margin:6px 0' }, [
             el('span', { style:'flex:1', text: it.label + ' · ' + (it.pts > 0 ? '+' : '') + it.pts }),
