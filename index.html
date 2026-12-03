@@ -968,7 +968,7 @@ function Control(code){
       toast(n < list.length ? 'Your browser blocked some tabs. Allow pop-ups for this site, then tap again.' : 'Opened ' + n + ' tabs. Each tab is named after its agent.', 6000);
     } } });
     function paint(){
-      list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.points - a.points).map(p => {
+      list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).map(p => {
         const d = el('details', { class:'card' }, [el('summary', {}, [p.name + (p.seen ? ' ' : ' 💤 '), el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
         d.append(el('div', { class:'meta', style:'margin-top:8px', text: p.status === 'Alive' ? 'Target: ' + (p.target || '-') : (p.killedBy ? 'Got by ' + p.killedBy + ' · ' + fmtTime(p.diedAt) : '') }));
         if (p.status === 'Dead') d.append(el('button', { class:'b-small b-dark', text:'🔪 See their murder', on:{ click: () => goMurder(p.name) } }));
