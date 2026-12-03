@@ -468,7 +468,7 @@ function Agent(code){
   function header(){
     if (S.push) autoPush(S.push);
     window.EGGS = S.eggs || '';
-    window.AGENT_NAME = S.name; document.title = (S.guest ? '🎟️ ' : S.status === 'Alive' ? '🕵️ ' : '👻 ') + S.name; window.PKEY = code + '_' + (S.gameId || '1');
+    window.AGENT_NAME = S.name; document.title = (S.guest ? '👀 ' : S.status === 'Alive' ? '🕵️ ' : '👻 ') + S.name; window.PKEY = code + '_' + (S.gameId || '1');
     return el('header', { class:'top', style:'position:relative' }, [el('div', { class:'sub', text:'Burning Clippy · Utah 2026' }), el('h1', { class:'west', text:(S.guest ? 'Guest ' : 'Agent ') + S.name })]);
   }
   function tabs(){
@@ -634,7 +634,7 @@ function Agent(code){
     if (!out.length) return [];
     return [el('details', { class:'card', open: !!window.SQ_OPEN, on:{ toggle: e => { window.SQ_OPEN = e.target.open; } } }, [el('summary', { style:'cursor:pointer;font-weight:700', text:'🗺️ Jaq loves a side quest' })].concat(out))];
   }
-  // 🎟️ Guests: in the loop, not in the know. No target, nobody hunts them. Wall, Easter eggs (points), today's weapon and kill lines, and they can report what they saw.
+  // 👀 Guests: in the loop, not in the know. No target, nobody hunts them. Wall, Easter eggs (points), today's weapon and kill lines, and they can report what they saw.
   function guestView(){
     const out = [];
     if (S.phase === 'before') {
@@ -644,10 +644,10 @@ function Agent(code){
       out.push(el('div', { class:'card hi center', style:'position:relative' }, [penguin(5, 'position:absolute;left:14px;bottom:10px'), el('div', { class:'label', text:'The hunt begins in' }), cd, el('div', { class:'hint', text:'Midnight, Vegas time, Wednesday night.' })]));
     }
     if (S.phase === 'ended') out.push(el('div', { class:'card hi center' }, [el('div', { class:'big west', text:'Game over, partner' }), el('p', { text:'See you at the presentation. Bring your best gossip.' })]));
-    out.push(el('div', { class:'card', style:'position:relative' }, [penguin(1, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'🎟️ You are a guest' }),
+    out.push(el('div', { class:'card', style:'position:relative' }, [penguin(1, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'👀 You are a guest' }),
       el('div', { text:'No target, and nobody is hunting you. You are a witness: watch closely, post on the wall, and tell HQ what you see. Hidden around this app are Easter eggs worth points. Happy hunting.' })]));
     out.push(el('div', { class:'card', style:'position:relative' }, [S.phase !== 'before' ? penguin(5, 'position:absolute;right:12px;bottom:10px') : null, el('div', { class:'row' }, [
-      el('div', {}, [el('div', { class:'label', text:'Status' }), el('div', { class:'big alive', text:'🎟️ Guest' })]),
+      el('div', {}, [el('div', { class:'label', text:'Status' }), el('div', { class:'big alive', text:'👀 Guest' })]),
       el('div', { class:'stat' }, [el('b', { text:String(S.points || 0) }), 'egg points']),
       S.phase !== 'before' ? el('div', { class:'stat' }, [el('b', { text:String(S.standing || 0) }), 'agents left']) : null]),
       el('details', { style:'margin-top:10px', open: !!window.PD_OPEN, on:{ toggle: e => { window.PD_OPEN = e.target.open; } } }, [el('summary', { class:'meta', text:'🧮 Where did my points come from?' }),
@@ -843,7 +843,7 @@ function Control(code){
     btn.addEventListener('click', () => {
       ARMED++; btn.style.display = 'none';
       const top = D.players.slice().sort((a, b) => b.points - a.points || b.kills - a.kills);
-      body.replaceChildren(el('table', {}, top.map((p, i) => el('tr', {}, [el('td', { text:(i + 1) + '. ' + p.name + (p.status === 'Alive' ? '' : ' 👻') }), el('td', { style:'text-align:right', text:p.points + ' pts · ' + p.kills + '🥄' })]))));
+      body.replaceChildren(el('table', {}, top.map((p, i) => el('tr', {}, [el('td', { text:(i + 1) + '. ' + p.name + (p.status === 'Alive' ? '' : p.status === 'Guest' ? ' 👀' : ' 👻') }), el('td', { style:'text-align:right', text:p.points + ' pts · ' + p.kills + '🥄' })]))));
       setTimeout(() => { body.replaceChildren(); btn.style.display = ''; ARMED = Math.max(0, ARMED - 1); }, 8000);
     });
     return el('div', { class:'card' }, [el('div', { class:'label', text:'Leaderboard (secret)' }), btn, body]);
@@ -969,12 +969,12 @@ function Control(code){
     } } });
     function paint(){
       list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).map(p => {
-        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + (p.seen ? ' ' : ' 💤 '), el('span', { class:'pill ' + (p.status === 'Alive' ? 'g' : 'r'), text: p.status === 'Dead' ? 'ghost' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
+        const d = el('details', { class:'card' }, [el('summary', {}, [p.name + (p.seen ? ' ' : ' 💤 '), el('span', { class:'pill' + (p.status === 'Alive' ? ' g' : p.status === 'Guest' ? '' : ' r'), text: p.status === 'Dead' ? 'ghost' : p.status === 'Guest' ? '👀 guest' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
         d.append(el('div', { class:'meta', style:'margin-top:8px', text: p.status === 'Alive' ? 'Target: ' + (p.target || '-') : (p.killedBy ? 'Got by ' + p.killedBy + ' · ' + fmtTime(p.diedAt) : '') }));
         if (p.status === 'Dead') d.append(el('button', { class:'b-small b-dark', text:'🔪 See their murder', on:{ click: () => goMurder(p.name) } }));
         if (p.link) d.append(el('a', { class:'btn b-small b-dark', target:'_blank', href:p.link + '&hq=1', text:'👁️ Open their view' }), el('button', { class:'b-small', text:'Copy link', on:{ click: () => copy(p.link) } }), el('a', { class:'btn b-small b-green', target:'_blank', href: waLink(p.phone, 'Howdy Agent ' + p.name + '! Your secret Assassins app. Keep it secret, add it to your home screen: ' + p.link), text:'💬 Send link' }));
         if (p.status === 'Alive') d.append(el('div', { class:'row' }, [twoTap('Rule them out (kill)', 'Tap again: ' + p.name + ' is dead', 'b-red b-small', () => act('adminConfirm', { victim:p.name }, 'Done')), twoTap('Left early', 'Tap again: remove ' + p.name, 'b-dark b-small', () => act('adminLeft', { name:p.name }, 'Removed. Target passed on.')), twoTap('🔀 New hunter', 'Tap again: shuffle who hunts ' + p.name, 'b-dark b-small', () => act('adminNewHunter', { name:p.name }, 'Shuffled. ' + p.name + ' has a new hunter and target.'))]));
-        if (p.status === 'Alive') d.append(twoTap('🎟️ Make a guest (not playing)', 'Tap again: ' + p.name + ' becomes a guest', 'b-dark b-small', () => act('adminGuest', { name:p.name, on:1 }, 'Now a guest. Their hunter has their target.')));
+        if (p.status === 'Alive') d.append(twoTap('👀 Make a guest (not playing)', 'Tap again: ' + p.name + ' becomes a guest', 'b-dark b-small', () => act('adminGuest', { name:p.name, on:1 }, 'Now a guest. Their hunter has their target.')));
         if (D.who === 'Jaq') d.append(el('div', { class:'row', style:'align-items:center;margin-top:6px' }, [el('span', { class:'meta', text:'⭐ Bonus: ' + (p.bonus || 0) }),
           el('button', { class:'b-small b-amber', text:'⭐ +1 shoutout', on:{ click: () => act('adminBonus', { name:p.name, n:1, why:'stream shoutout' }, '⭐ +1 for ' + p.name) } }),
           p.bonus ? el('button', { class:'b-small b-ghost', text:'−1', on:{ click: () => act('adminBonus', { name:p.name, n:-1 }, 'Took 1 back') } }) : null]));
@@ -986,7 +986,7 @@ function Control(code){
     const np = el('input', { placeholder:'Phone, optional (e.g. 447700900123)', inputmode:'tel', on:{ focus: () => editing = true, blur: () => editing = false } });
     const addCard = el('details', { class:'card' }, [el('summary', { text:'➕ Add a late player' }), el('div', { class:'hint', text:'Slots them into the circle at a random spot. Nobody else is reshuffled; one agent quietly gets them as their new target.' }), nn, el('div', { style:'height:8px' }), np,
       twoTap('Add to the game', 'Tap again to add', 'b-amber', () => act('adminAddPlayer', { name: nn.value, phone: np.value }, 'Added. Send them their link below.')),
-      twoTap('🎟️ Add as a guest (not playing)', 'Tap again: add guest', 'b-dark', () => act('adminAddPlayer', { name: nn.value, phone: np.value, guest: 1 }, 'Guest added. Send them their link below.'))]);
+      twoTap('👀 Add as a guest (not playing)', 'Tap again: add guest', 'b-dark', () => act('adminAddPlayer', { name: nn.value, phone: np.value, guest: 1 }, 'Guest added. Send them their link below.'))]);
     paint(); w.append(addCard, slicer, openAll, s, el('div', { style:'height:10px' }), list);
   }
   function reports(w){
