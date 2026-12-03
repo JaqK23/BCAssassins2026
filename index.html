@@ -968,6 +968,9 @@ function Control(code){
       let n = 0; list.forEach(p => { if (window.open(p.link, '_blank')) n++; });
       toast(n < list.length ? 'Your browser blocked some tabs. Allow pop-ups for this site, then tap again.' : 'Opened ' + n + ' tabs. Each tab is named after its agent.', 6000);
     } } });
+    const addStamp = p => { const have = (p.items || []).filter(it => it.kind === 'stamp').map(it => it.val); if (have.length >= 5) return null;
+      const sel = el('select', { style:'width:auto;display:inline-block;padding:8px;margin-right:8px', on:{ focus: () => editing = true, blur: () => editing = false } }, [el('option', { value:'', text:'🔖 Add a stamp: who said it?' })].concat(D.players.filter(x => x.status !== 'Left' && x.name !== p.name && have.indexOf(x.name) < 0).map(x => x.name).sort((a, b) => a.localeCompare(b)).map(n => el('option', { value:n, text:n }))));
+      return el('div', { class:'row', style:'align-items:center;margin-top:8px' }, [sel, el('button', { class:'b-small b-amber', text:'➕ Add', on:{ click: () => { if (!sel.value) return toast('Pick who said it first.'); editing = false; act('adminAddStamp', { name:p.name, who:sel.value }, 'Stamp added for ' + p.name); } } })]); };
     function paint(){
       list.replaceChildren(...D.players.filter(p => (agentFilter === 'all' || p.status === agentFilter) && p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).map(p => {
         const d = el('details', { class:'card' }, [el('summary', {}, [p.name + (p.seen ? ' ' : ' 💤 '), el('span', { class:'pill' + (p.status === 'Alive' ? ' g' : p.status === 'Guest' ? '' : ' r'), text: p.status === 'Dead' ? 'ghost' : p.status === 'Guest' ? '👀 guest' : p.status.toLowerCase() }), el('span', { class:'pill', text:p.points + ' pts · ' + p.kills + (p.kills === 1 ? ' kill' : ' kills') }), p.eggs ? el('span', { title:'Secret bonus', text:(/lana/.test(p.eggs) ? ' 🐒' : '') + (/penguins/.test(p.eggs) ? ' 🐧' : '') }) : null])]);
@@ -980,12 +983,12 @@ function Control(code){
           el('button', { class:'b-small b-amber', text:'⭐ +1 shoutout', on:{ click: () => act('adminBonus', { name:p.name, n:1, why:'stream shoutout' }, '⭐ +1 for ' + p.name) } }),
           p.bonus ? el('button', { class:'b-small b-ghost', text:'−1', on:{ click: () => act('adminBonus', { name:p.name, n:-1 }, 'Took 1 back') } }) : null]));
         if (p.word) d.append(el('div', { class:'meta', style:'margin-top:6px', text:'🔖 Secret word: ' + p.word }));
-        if ((p.items || []).length) d.append(el('details', { style:'margin-top:8px' }, [el('summary', { style:'cursor:pointer', text:'🧾 Where their ' + p.points + ' points come from' }),
-          el('div', { class:'hint', text:'Done by mistake? Cancel that one item. Kills are fixed on the murder itself.' })].concat(p.items.map(it => el('div', { class:'row', style:'align-items:center;margin:6px 0' }, [
+        if (p.status !== 'Left') d.append(el('details', { style:'margin-top:8px' }, [el('summary', { style:'cursor:pointer', text:'🧾 Where their ' + p.points + ' points come from' }),
+          el('div', { class:'hint', text:'Done by mistake? Cancel that one item. Kills are fixed on the murder itself.' })].concat((p.items || []).map(it => el('div', { class:'row', style:'align-items:center;margin:6px 0' }, [
             el('span', { style:'flex:1', text: it.label + ' · ' + (it.pts > 0 ? '+' : '') + it.pts }),
             it.kind === 'kill' ? el('button', { class:'b-small b-dark', text:'🔪 Open', on:{ click: () => goMurder(it.val) } })
             : it.kind === 'bonus' ? (D.who === 'Jaq' ? el('button', { class:'b-small b-ghost', text:'−1', on:{ click: () => act('adminBonus', { name:p.name, n:-1 }, 'Took 1 back') } }) : null)
-            : twoTap('✖ Cancel', 'Tap again to cancel', 'b-small b-dark', () => act('adminUndo', { name:p.name, kind:it.kind, val:it.val }, 'Cancelled. Points updated.'))])))));
+            : twoTap('✖ Cancel', 'Tap again to cancel', 'b-small b-dark', () => act('adminUndo', { name:p.name, kind:it.kind, val:it.val }, 'Cancelled. Points updated.'))]))).concat([addStamp(p)])));
         if (p.status === 'Guest') d.append(twoTap('▶️ Make a player', 'Tap again: put ' + p.name + ' in the game', 'b-amber b-small', () => act('adminGuest', { name:p.name, on:0 }, 'Now a player. Slotted into the circle.')));
         return d;
       }));
