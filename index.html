@@ -978,6 +978,12 @@ function Control(code){
         if (D.who === 'Jaq') d.append(el('div', { class:'row', style:'align-items:center;margin-top:6px' }, [el('span', { class:'meta', text:'⭐ Bonus: ' + (p.bonus || 0) }),
           el('button', { class:'b-small b-amber', text:'⭐ +1 shoutout', on:{ click: () => act('adminBonus', { name:p.name, n:1, why:'stream shoutout' }, '⭐ +1 for ' + p.name) } }),
           p.bonus ? el('button', { class:'b-small b-ghost', text:'−1', on:{ click: () => act('adminBonus', { name:p.name, n:-1 }, 'Took 1 back') } }) : null]));
+        if ((p.items || []).length) d.append(el('details', { style:'margin-top:8px' }, [el('summary', { style:'cursor:pointer', text:'🧾 Where their ' + p.points + ' points come from' }),
+          el('div', { class:'hint', text:'Done by mistake? Cancel that one item. Kills are fixed on the murder itself.' })].concat(p.items.map(it => el('div', { class:'row', style:'align-items:center;margin:6px 0' }, [
+            el('span', { style:'flex:1', text: it.label + ' · ' + (it.pts > 0 ? '+' : '') + it.pts }),
+            it.kind === 'kill' ? el('button', { class:'b-small b-dark', text:'🔪 Open', on:{ click: () => goMurder(it.val) } })
+            : it.kind === 'bonus' ? (D.who === 'Jaq' ? el('button', { class:'b-small b-ghost', text:'−1', on:{ click: () => act('adminBonus', { name:p.name, n:-1 }, 'Took 1 back') } }) : null)
+            : twoTap('✖ Cancel', 'Tap again to cancel', 'b-small b-dark', () => act('adminUndo', { name:p.name, kind:it.kind, val:it.val }, 'Cancelled. Points updated.'))])))));
         if (p.status === 'Guest') d.append(twoTap('▶️ Make a player', 'Tap again: put ' + p.name + ' in the game', 'b-amber b-small', () => act('adminGuest', { name:p.name, on:0 }, 'Now a player. Slotted into the circle.')));
         return d;
       }));
