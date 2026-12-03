@@ -625,12 +625,13 @@ function Agent(code){
         n ? el('div', { class:'hint', text:'Sent ' + n + ' · approved ' + ok }) : null,
         el('button', { class:'b-dark', text:'📸 Send a shot', on:{ click: () => { NAV++; form = { id:'', role:'Paparazzi 📸', papa:true }; render(); } } })])); }
     const st = S.stamps;
+    if (st && !st.names) { st.names = (st.list || []).filter(x => x.got).map(x => x.name); st.options = (st.list || []).filter(x => !x.got).map(x => x.name); }   // older server: fixed 5
     if (st) out.push(el('div', { style:'margin-top:16px' }, [el('div', { class:'label', text:'🔖 Stamp hunt · ' + st.got + ' of 5' + (st.pts ? ' · +' + st.pts + ' pts' : '') }),
       el('div', { text:'Your secret word:' }), el('div', { class:'big west', style:'font-size:24px;margin:2px 0 6px', text:st.word }),
-      el('div', { class:'hint', text:'Get each of these people to say it, without telling them to. Tick each one off when they do. Honour system, partner. +' + st.each + ' points each.' }),
-      el('div', { style:'margin-top:6px' }, st.list.map(x => { const cb = el('input', { type:'checkbox', style:'width:22px;height:22px;margin:0 10px 0 0;flex:none' }); cb.checked = x.got; cb.disabled = x.got || !st.open;
-        cb.addEventListener('change', () => { if (cb.checked) act('stamp', { name:x.name }, '🔖 Stamped!'); });
-        return el('label', { style:'display:flex;align-items:center;margin:8px 0;font-size:16px' + (x.got ? ';opacity:.7' : '') }, [cb, x.name]); }))]));
+      el('div', { class:'hint', text:'Get 5 different people to say it, without telling them to. When someone does, pick them below and stamp. Honour system, partner. +' + st.each + ' points each.' }),
+      st.names.length ? el('div', { style:'margin-top:6px' }, st.names.map(n => el('div', { style:'margin:6px 0;font-size:16px', text:'✅ ' + n }))) : null,
+      st.got < 5 && st.open ? (() => { const sel = el('select', { style:'width:auto;display:inline-block;padding:8px;margin-right:8px' }, [el('option', { value:'', text:'Who said it?' })].concat(st.options.map(n => el('option', { value:n, text:n }))));
+        return el('div', { class:'row', style:'align-items:center;margin-top:8px' }, [sel, el('button', { class:'b-small b-amber', text:'🔖 Stamp', on:{ click: () => { if (!sel.value) return toast('Pick who said it first.'); act('stamp', { name:sel.value }, '🔖 Stamped!'); } } })]); })() : null]));
     if (!out.length) return [];
     return [el('details', { class:'card', open: !!window.SQ_OPEN, on:{ toggle: e => { window.SQ_OPEN = e.target.open; } } }, [el('summary', { style:'cursor:pointer;font-weight:700', text:'🗺️ Jaq loves a side quest' })].concat(out))];
   }
