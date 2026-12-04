@@ -862,7 +862,8 @@ function Control(code){
   async function load(){
     if (loading) return; loading = true;
     try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!busyScreen() && !working) render(); }
-    catch (e) { if (D) toast('⚠️ ' + e.message, 5000); else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: load } })])); }
+    catch (e) { if (!e.net) { store.del('ad_' + code); D = null; }   // HQ said no (old or wrong code): drop the saved copy so old test data never shows
+      if (D) toast('⚠️ ' + e.message, 5000); else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: load } })])); }
     finally { loading = false; }
   }
   // one tap at a time: extra taps while HQ is answering are ignored, so nothing queues up
