@@ -838,6 +838,7 @@ function GuestWall(gcode){
 function Control(code){
   window.CUR = { code, hq:true };
   let D = null, tab = store.get('ctab') || 'live', editing = false, q = '';
+  const HQ_FILES = {};   // files uploaded for a WhatsApp report, kept across auto-refreshes until saved
   const openRep = {}, openAdj = {}; let agentFilter = 'all', jumpTo = '';
   function leaderCard(){
     const body = el('div'), btn = el('button', { class:'b-dark', text:'🏆 Peek at the leaderboard (hides after 8 seconds)' });
@@ -868,8 +869,8 @@ function Control(code){
   async function act(a, data, ok){
     if (working) { toast('⏳ Still doing the last one…', 2000); return; }
     working++; toast('⏳ Working…', 20000);
-    try { const r = await api(a, Object.assign({ c: code }, data || {})); if (r && r.players) D = r; else Object.assign(D, r); ARMED = 0; window.FRESH_TXT = true; render(); toast(ok || 'Done', 2500); }
-    catch (e) { toast('⚠️ ' + e.message, 8000); }
+    try { const r = await api(a, Object.assign({ c: code }, data || {})); if (r && r.players) D = r; else Object.assign(D, r); ARMED = 0; window.FRESH_TXT = true; render(); toast(ok || 'Done', 2500); return true; }
+    catch (e) { toast('⚠️ ' + e.message, 8000); return false; }
     finally { working = 0; }
   }
   const P = n => D.players.find(p => p.name === n) || {};
@@ -1001,6 +1002,26 @@ function Control(code){
     paint(); w.append(addCard, slicer, openAll, s, el('div', { style:'height:10px' }), list);
   }
   function reports(w){
+    // ✍️ type in a report a player sent on WhatsApp: it goes in as if they filed it themselves
+    const addRep = (k, reps) => {
+      if (!reps.length) return null;
+      const files = HQ_FILES[k.id] = HQ_FILES[k.id] || { urls: [], kinds: [] };
+      const sel = el('select', { style:'width:auto;display:inline-block;padding:8px' }, reps.map(r => el('option', { value:r.id, text: r.player + ' (' + (/^Assassin/.test(r.role) ? 'killer' : 'victim') + (r.status === 'Owed' ? ', owed' : ', adds to their report') + ')' })));
+      const vr = reps.find(r => /^Victim/.test(r.role)); if (vr && vr.status === 'Owed') sel.value = vr.id;
+      const story = el('textarea', { rows:4, placeholder:'Their story, pasted from WhatsApp (' + k.id + ')' });
+      const lw = el('textarea', { rows:2, placeholder:'Last words, victim only (' + k.id + ')' });
+      const where = el('input', { placeholder:'Where, optional', on:{ focus: () => editing = true, blur: () => editing = false } });
+      const list = el('div', { class:'meta' }, files.urls.map((u, i) => el('div', { text:'✅ ' + mediaLabel(files.kinds[i], i) })));
+      const file = el('input', { type:'file', multiple:true, accept:'image/*,video/*,audio/*' });
+      file.addEventListener('change', async () => { for (const f of Array.from(file.files)) { const line = el('div', { text:'⏳ ' + f.name }); list.append(line); const u = await uploadFile('adminUpload', code, f, line); if (u) { files.urls.push(u); files.kinds.push(/^image/.test(f.type) ? 'photo' : /^video/.test(f.type) ? 'video' : /^audio/.test(f.type) ? 'voice note' : 'file'); } } file.value = ''; });
+      return el('details', { style:'margin-top:10px' }, [el('summary', { class:'meta', text:'✍️ Add a report from WhatsApp: ' + k.assassin + ' → ' + k.victim }),
+        el('div', { class:'hint', text:'Goes in as if they filed it. An owed report is filled in; a filed one gets this added on the end.' }),
+        el('div', { class:'meta', style:'margin-top:8px' }, ['Whose report: ', sel]), story, lw, where,
+        el('div', { class:'meta', style:'margin-top:8px' }, ['Photos, video, voice notes: ', file]), list,
+        el('button', { class:'b-small b-green', style:'margin-top:8px', text:'💾 Save report', on:{ click: async () => {
+          editing = false;
+          if (await act('adminReport', { id: sel.value, f: { story: story.value, lastWords: lw.value, where: where.value, media: files.urls.slice(), mediaKinds: files.kinds.slice() } }, 'Report saved')) delete HQ_FILES[k.id]; } } })]);
+    };
     const owed = D.reports.filter(r => r.status === 'Owed').length;
     const nudge = r => waLink(P(r.player).phone, 'Agent ' + r.player + ', HQ is still waiting for your report (' + r.role + '). Open your app: ' + (P(r.player).link || ''));
     const local = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
@@ -1040,6 +1061,7 @@ function Control(code){
         k.ruling ? el('div', { class:'meta', text:'⚖️ ' + k.ruling }) : null,
         el('div', {}, [repBtn(kr, 'Killer'), repBtn(vr, 'Victim'), el('button', { class:'b-small b-dark', text:'👻 Last words & whisper', on:{ click: () => show('ghost', ghostView) } })]),
         box,
+        addRep(k, [kr, vr].filter(r => r && r.status !== 'Void')),
         el('details', { style:'margin-top:10px', open: !!openAdj[k.id], on:{ toggle: e => { openAdj[k.id] = e.target.open; } } }, [el('summary', { class:'meta', text:'Adjust weapon, kill line, points, time' }),
           el('div', { class:'meta', style:'margin-top:8px' }, ['Weapon: ', wsel]),
           el('label', { class:'check' }, [el('input', { type:'checkbox', checked: !!k.bounty && k.bounty !== 'No', on:{ change: e => act('adminBonus', { id:k.id, field:'bounty', value:e.target.checked }, 'Kill line updated') } }), el('span', { text:'Kill line said (bonus)' })]),
