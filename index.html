@@ -77,6 +77,7 @@ details summary{cursor:pointer;font-weight:700}
 .slide .xl{font-size:calc(var(--k)*min(4.6cqw,8cqh))}
 .slide .names{font-size:calc(var(--k)*min(3.4cqw,6cqh));line-height:1.4}
 .slide .story{font-size:calc(var(--k)*min(2.6cqw,5cqh));white-space:pre-wrap}
+.slide.mslide{justify-content:flex-start}.slide .mbody{display:block;width:100%}.slide .mbody::after{content:'';display:block;clear:both}.slide img.cartoon.fixpic{float:right;height:56cqh;width:auto;max-width:44%;max-height:none;object-fit:contain;margin:0 0 2cqh 2.5cqw;align-self:auto}
 .slide img.cartoon{max-height:46cqh;max-width:100%;object-fit:contain;border-radius:12px;align-self:center;margin-bottom:2cqh;box-shadow:0 0 40px #000;flex-shrink:1;min-height:0}
 .slide .ev{display:flex;gap:1cqw;margin-top:2cqh;flex-wrap:wrap}.slide .ev img{height:16cqh;border-radius:8px}
 .slide .whohd{display:flex;align-items:baseline;gap:1.5cqw;margin-top:1.5cqh}.slide .whohd .meta{margin:0}.slide .whonm{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(4.2cqw,7.5cqh));line-height:1.1}
@@ -1377,11 +1378,14 @@ function Presenter(code){
           const upRe = /(?:^|\n\s*\n)Update:\s*([\s\S]*)$/;
           if (!m.killerUpdate) { const u = String(m.killerStory || '').match(upRe) || String(m.victimStory || '').match(upRe);
             if (u) { m.killerUpdate = u[1].trim(); m.killerStory = String(m.killerStory || '').replace(upRe, '').trim(); m.victimStory = String(m.victimStory || '').replace(upRe, '').trim(); } }
-          const head = s => { s.append(el('h2', { text:'Murder #' + (k + 1) })); if (m.cartoon) s.append(el('img', { class:'cartoon', src: driveImg(m.cartoon) })); s.append(el('p', { class:'meta sm', text:[m.when, m.weapon].filter(Boolean).join(' · ') })); };
+          // fixed layout: the picture floats top-right at a fixed size on every step; the text flows beside and below it (and shrinks to fit)
+          const pic = () => m.cartoon ? el('img', { class:'cartoon fixpic', src: driveImg(m.cartoon) }) : null;
+          const body = s => { const b = el('div', { class:'mbody' }); s.classList.add('mslide'); s.append(b); return b; };
+          const head = s0 => { const s = body(s0); if (m.cartoon) s.append(pic()); s.append(el('h2', { text:'Murder #' + (k + 1) }), el('p', { class:'meta sm', text:[m.when, m.weapon].filter(Boolean).join(' · ') })); return s; };
           // 1. the killer's side (wall closed)
-          slides.push({ key:'k' + m.id, q:'', render: s => { head(s); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.')); } });
+          slides.push({ key:'k' + m.id, q:'', render: s0 => { const s = head(s0); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.')); } });
           // 2. the victim's side added (still full screen), 3. the killer's later update if any, then 4. the same page with the wall open for guesses
-          const both = (s, up) => { head(s); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.'), el('p', { class:'meta sm', text:'💀 The victim says…' }), story(m, m.victimStory, 'The victim took it to the grave.'));
+          const both = (s0, up) => { const s = head(s0); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.'), el('p', { class:'meta sm', text:'💀 The victim says…' }), story(m, m.victimStory, 'The victim took it to the grave.'));
             if (up && m.killerUpdate) s.append(el('p', { class:'meta sm', text:'🗡️ The killer adds…' }), story(m, m.killerUpdate, '')); };
           const gq = 'Murder #' + (k + 1) + ': whodunnit? And who got got?';
           // the wall opens on phones from the victim's side, while the big screen stays full screen for one more click
@@ -1391,8 +1395,9 @@ function Presenter(code){
           // 3. the reveal (the guesses stay on screen)
           // the reveal: the same story, everything un-blurred (the hidden bits glow), with each side's name big next to its heading
           const who = (label, name) => el('div', { class:'whohd' }, [el('span', { class:'meta sm', text:label }), el('span', { class:'whonm', text:name })]);
-          const reveal = (s, lw) => {
-            if (lw) s.append(el('div', { class:'lwwrap' }, [el('div', { class:'lwtop' }, [el('span', { text:'"' + m.lastWords + '"' }), el('small', { text:'— ' + m.victim + '’s last words' })])]));   // caption band over the story (its own clipped layer, so the story keeps its size)
+          const reveal = (s0, lw) => {
+            if (lw) s0.append(el('div', { class:'lwwrap' }, [el('div', { class:'lwtop' }, [el('span', { text:'"' + m.lastWords + '"' }), el('small', { text:'— ' + m.victim + '’s last words' })])]));   // caption band over the story (its own clipped layer, so the story keeps its size)
+            const s = body(s0); if (m.cartoon) s.append(pic());
             s.append(el('h2', { text:'Murder #' + (k + 1) + ': the truth' }), el('p', { class:'meta sm', text:[m.when, m.weapon].filter(Boolean).join(' · ') }));
             s.append(who('🗡️ The killer says…', m.assassin), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.', true),
               who('💀 The victim says…', m.victim), story(m, m.victimStory, 'The victim took it to the grave.', true));
