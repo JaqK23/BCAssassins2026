@@ -1392,7 +1392,7 @@ function Presenter(code){
           el('p', { class:'xl' }, [el('b', { text:x }), ' vs ', el('b', { text:y })]), !data.finalTwo ? el('p', { class:'meta sm', text:'🧪 Demo only: this slide appears only if 2 agents are left' }) : null, el('p', { text:'They have each other. 30 seconds each to plead your case, then the room decides on the wall. Biggest name wins.' })) }); }
       if (d.type === 'queen') { pushQueen(d); return; }
       if (d.type === 'awards' && !data.deck.some(x => x.type === 'queen')) pushQueen({});   // the Queen's slide goes just before the awards unless a 'queen' Deck row places it
-      if (d.type === 'awards') { data.awards.forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
+      if (d.type === 'awards') { (PARAMS.demo && !data.awards.some(a => /ghost/i.test(a.title)) ? data.awards.concat([{ title:'👻 Top scoring ghost', who:'Erik', why:'🧪 demo: the real one appears once Code.gs is pasted' }]) : data.awards).forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
       pushGeneric(d, key);
       // the winner reveal first shows the opening "who won?" guesses, greyed, to compare; then the same slide opens its own wall
       if (d.type === 'winner') { const pn = data.deck.findIndex(x => x.q && /\bw[io]n\b|winner/i.test(x.q)); if (pn > -1 && pn < n) { const w = slides[slides.length - 1];
