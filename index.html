@@ -99,7 +99,7 @@ details summary{cursor:pointer;font-weight:700}
 .slide .rum-bubble{position:relative;flex:1;background:#f6ecff;color:#2a1b33;border-radius:24px;padding:3cqh 3cqw;font-size:calc(var(--k)*min(3.4cqw,6cqh));line-height:1.35;font-style:italic;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .slide .rum-bubble::after{content:'';position:absolute;left:8%;bottom:-2.5cqh;border:1.5cqh solid transparent;border-top:2.5cqh solid #f6ecff;border-bottom:0}
 .pres.full{grid-template-columns:1fr}.pres.full .wallp{display:none}
-.slide .awpair{display:grid;grid-template-rows:1fr 1fr;gap:2.5cqh;flex:1;min-height:0;width:100%}.slide .awhalf{background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:1.6cqh 2.5cqw;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}.slide .awhalf .aww{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(5.5cqw,9cqh));text-shadow:0 0 24px rgba(242,193,78,.45);animation:awpop .6s ease-out}.slide .awhalf.old .aww{animation:none}.slide .awwait{align-items:center;color:var(--dim);font-size:calc(var(--k)*min(4cqw,7cqh));opacity:.5;border-style:dashed}
+.slide .awpair{display:grid;grid-template-rows:1fr 1fr;gap:2.5cqh;flex:1;min-height:0;width:100%}.slide .awhalf{background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:1.6cqh 2.5cqw;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}.slide .awhalf .aww{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(5.5cqw,9cqh));text-shadow:0 0 24px rgba(242,193,78,.45);animation:awpop .6s ease-out}.slide .awhalf.old .aww{animation:none}.slide .gstrip{margin-top:1cqh;opacity:.85}.slide .awwait{align-items:center;color:var(--dim);font-size:calc(var(--k)*min(4cqw,7cqh));opacity:.5;border-style:dashed}
 .slide.awtitle{align-items:center;justify-content:center;text-align:center}.slide .awemo{font-size:calc(var(--k)*min(10cqw,16cqh));animation:awpop .8s ease-out}
 .slide .wnhide{font-size:calc(var(--k)*min(9cqw,15cqh));color:var(--dim);letter-spacing:.2em}.slide .wnname{font-size:calc(var(--k)*min(9cqw,15cqh));color:var(--gold);text-shadow:0 0 40px rgba(242,193,78,.6);animation:awpop .7s ease-out}.slide .wnname.many{font-size:calc(var(--k)*min(5cqw,9cqh))}
 .slide .lbcols{columns:2;column-gap:4cqw;margin:1cqh 0 0;padding-left:2.5em;font-size:calc(var(--k)*min(2cqw,3.4cqh));line-height:1.45}.slide .lbcols li span{margin-right:.6em}.slide .lbcols li b{color:var(--gold)}
@@ -1436,12 +1436,12 @@ function Presenter(code){
         if (PARAMS.demo && !aw.some(a => /spoon/i.test(a.title))) aw.push({ title:'🥄 Wooden Spoon', who:'Nick 🇺🇸 🦅 🗽', why:'🧪 demo: bin fire score 5: 1 overruled claim, 0 points' });
         aw = aw.filter(a => !/^Top scorer/.test(a.title)).concat(aw.filter(a => /^Top scorer/.test(a.title)));
         const pIdx = a => data.deck.findIndex((x, xi) => xi < n && x.type === 'predict' && awBase(x.title) === awBase(a.title));
-        slides.push({ key:'awt', q:'', render: s => { s.classList.add('awtitle'); s.append(el('div', { class:'awemo', text:'🏆 🥇 🎖️ 🏅' }), el('h1', { text:'Awards ceremony' }), el('p', { class:'meta', text:'Every award is decided by a formula. No bribes. Probably.' })); } });
-        const card = (a, old) => el('div', { class:'awhalf' + (old ? ' old' : '') }, [el('div', { class:'awt', text:(/^\p{L}/u.test(a.title) ? '🏅 ' : '') + a.title }), el('div', { class:'aww', text:'🎉 ' + a.who + ' 🎉' }), el('div', { class:'meta sm', text:a.why }), xlf(a.title)]);
+        const AQ = 'Awards: robbed or deserved? React here';   // one wall stays open for the whole ceremony
+        slides.push({ key:'awards', q: AQ, render: s => { s.classList.add('awtitle'); s.append(el('div', { class:'awemo', text:'🏆 🥇 🎖️ 🏅' }), el('h1', { text:'Awards ceremony' }), el('p', { class:'meta', text:'Every award is decided by a formula. No bribes. Probably.' })); } });
+        const card = (a, old) => { const pi = pIdx(a); return el('div', { class:'awhalf' + (old ? ' old' : '') }, [el('div', { class:'awt', text:(/^\p{L}/u.test(a.title) ? '🏅 ' : '') + a.title }), el('div', { class:'aww', text:'🎉 ' + a.who + ' 🎉' }), el('div', { class:'meta sm', text:a.why }), xlf(a.title), pi > -1 ? guessStrip('d' + pi) : null]); };
         for (let g = 0; g < aw.length; g += 2) { const pair = aw.slice(g, g + 2);
-          pair.forEach((a, h) => { const pi = pIdx(a), lk = pi > -1;
-            slides.push({ key: lk ? 'd' + pi : 'ap' + (g + h), q: lk ? '' : 'Robbed? Who should have won ' + a.title.replace(/\s*\(tie\)$/, '').replace(/^[^\p{L}]+/u, '') + '?', wallKeep: lk, wq: lk ? data.deck[pi].q : '',
-              render: s => s.append(el('div', { class:'awpair' }, pair.map((x, xi) => xi <= h ? card(x, xi < h) : el('div', { class:'awhalf awwait', text:'🏅 …' })))) }); }); }
+          pair.forEach((a, h) => slides.push({ key:'awards', q: AQ,
+              render: s => s.append(el('div', { class:'awpair' }, pair.map((x, xi) => xi <= h ? card(x, xi < h) : el('div', { class:'awhalf awwait', text:'🏅 …' })))) })); }
         return; }
       if (d.type === 'winner') {   // 1. heading + formula, name hidden (opening guesses greyed), 2. the name, 3. the final leaderboard (👻 = a ghost at the end)
         const wn = data.winner || { heading:'', names: data.winners.slice(0, 1), sub:'' }, pn = data.deck.findIndex(x => x.q && /\bw[io]n\b|winner/i.test(x.q)), lk = pn > -1 && pn < n;
@@ -1457,6 +1457,13 @@ function Presenter(code){
       pushGeneric(d, key);
       // the winner reveal first shows the opening "who won?" guesses, greyed, to compare; then the same slide opens its own wall
     });
+    // the room's opening prediction for an award, shown small on the award itself (the wall stays open for reactions)
+    const GS = {};
+    function guessStrip(k){ const box = el('div', { class:'gstrip meta sm' });
+      const paint = posts => { const g = {}; posts.forEach(p => { const t = p.text.trim(), n = t.toLowerCase(); (g[n] = g[n] || { t, n:0 }).n++; });
+        const top = Object.values(g).sort((a, b) => b.n - a.n).slice(0, 5); box.textContent = top.length ? '🔮 You predicted: ' + top.map(x => x.t + (x.n > 1 ? ' ×' + x.n : '')).join(' · ') : '🔮 Nobody predicted this one'; };
+      if (GS[k]) paint(GS[k]); else (PARAMS.demo ? Promise.resolve({ posts: ['Erik', 'Erik', 'Jack F 🤠', 'Erik', 'JJ 🥩🧑🍳🥄', 'Esther 🐧', 'Jack F 🤠'].map(t => ({ text:t })) }) : api('wallFeed', { c:code, key:k })).then(r => { GS[k] = r.posts || []; paint(GS[k]); }).catch(() => {});
+      return box; }
     // Story text with the killer's and victim's names blurred. In review mode Jaq taps a word to blur or unblur it (saved to the Presentation tab).
     function story(m, text, empty, plain){   // plain: the reveal, nothing blurred, the hidden bits glow
       if (!text) return el('div', { class:'story', text: empty });
