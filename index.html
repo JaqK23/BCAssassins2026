@@ -587,6 +587,9 @@ function Agent(code){
         : el('div', { class:'card' }, [el('div', { class:'label', text:'⚖️ Disputed kill with ' + S.myDispute.other }), el('div', { class:'hint', text:'Deputy Lianna will rule. Give your side so she can decide.' }),
             el('details', { style:'margin-top:8px' }, [el('summary', { class:'hint', style:'cursor:pointer', text:'✍️ Give your side' }), ex, micButton(ex), send])]));
     }
+    if (S.showdown) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚔️ Showdown at high noon' }),
+      el('div', { class:'q', style:'margin:6px 0', text:'Just you and ' + S.showdown + ' left standing.' }),
+      el('div', { text:'Kills are paused. Prepare for a showdown at high noon (well... during the presentation). You will have to convince the audience you are worthy of the win. The room votes.' })]));
     if (S.owed.length) {
       const c = el('div', { class:'card bad' }, [el('div', { class:'label', text:'📝 Report' + (S.owed.length > 1 ? 's' : '') + ' wanted' }), el('div', { class:'hint', text:'HQ needs the juicy details for the big reveal. Now or later, but do it.' })]);
       S.owed.forEach(o => c.appendChild(el('button', { class:'b-amber', text:'Write it: ' + o.role, on:{ click: () => { NAV++; form = o; render(); } } })));
@@ -1066,7 +1069,11 @@ function Control(code){
           if (await act('adminReport', { id: sel.value, f: { story: story.value, lastWords: lw.value, where: where.value, media: files.urls.slice(), mediaKinds: files.kinds.slice() } }, 'Report saved')) delete HQ_FILES[k.id]; } } })]);
     };
     const owed = D.reports.filter(r => r.status === 'Owed').length;
-    const nudge = r => waLink(P(r.player).phone, 'Agent ' + r.player + ', HQ is still waiting for your report (' + r.role + '). Open your app: ' + (P(r.player).link || ''));
+    // the WhatsApp nudge for a missing report (no murder numbers: players mustn't know how many are left)
+    const nudge = r => { const link = P(r.player).link || '', end = ' Two minutes in your app: ' + link + ' Or just reply here and I\'ll type it in for you.';
+      return waLink(P(r.player).phone, /^Assassin of /.test(r.role)
+        ? 'Howdy Agent ' + r.player + ' 🤠 The sheriff\'s office needs your confession for the murder of ' + r.role.replace(/^Assassin of /, '') + '. How did you do it, and did they see it coming?' + end
+        : 'Howdy Agent ' + r.player + ' 🤠 Sorry for your loss (yours, specifically). Tonight\'s big reveal needs YOUR side of how you died. Who, where, how, and any famous last words.' + end); };
     const local = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
     const weapons = ['Spoon', 'Straw'].concat(D.days.filter(d => d.weapon && d.start <= Date.now()).map(d => d.weapon)).filter((x, i, a) => a.indexOf(x) === i);
     w.append(el('div', { class:'card' }, [el('div', { class:'label', text:'Murders, rulings and target changes, latest first' }), el('div', { class:'hint', text: owed + ' report' + (owed === 1 ? '' : 's') + ' still owed. Tap a button to read a report, or nudge if it is missing.' }), D.pushOn && owed ? el('button', { class:'b-amber', style:'margin-top:8px', text:'🔔 Ping everyone who owes a report', on:{ click: () => act('adminNudge', {}, 'Pinged') } }) : null]));
