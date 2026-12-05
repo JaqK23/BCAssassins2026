@@ -1383,9 +1383,10 @@ function Presenter(code){
           // 2. the victim's side added (still full screen), 3. the killer's later update if any, then 4. the same page with the wall open for guesses
           const both = (s, up) => { head(s); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.'), el('p', { class:'meta sm', text:'💀 The victim says…' }), story(m, m.victimStory, 'The victim took it to the grave.'));
             if (up && m.killerUpdate) s.append(el('p', { class:'meta sm', text:'🗡️ The killer adds…' }), story(m, m.killerUpdate, '')); };
-          slides.push({ key:'v' + m.id, q:'', render: s => both(s, false) });
-          if (m.killerUpdate) slides.push({ key:'u' + m.id, q:'', render: s => both(s, true) });
           const gq = 'Murder #' + (k + 1) + ': whodunnit? And who got got?';
+          // the wall opens on phones from the victim's side, while the big screen stays full screen for one more click
+          slides.push({ key:'g' + m.id, q: gq, full:true, render: s => both(s, false) });
+          if (m.killerUpdate) slides.push({ key:'g' + m.id, q: gq, full:true, render: s => both(s, true) });
           slides.push({ key:'g' + m.id, q: gq, render: s => both(s, true) });
           // 3. the reveal (the guesses stay on screen)
           // the reveal: the same story, everything un-blurred (the hidden bits glow), with each side's name big next to its heading
@@ -1535,7 +1536,7 @@ function Presenter(code){
       el('button', { class: store.get('phonePrev') ? 'b-amber' : 'b-dark', text:'📱 Phone', title:'Preview what players\' phones show. Only on this screen.', on:{ click: () => { store.set('phonePrev', store.get('phonePrev') ? '' : '1'); show(); } } }),
       el('button', { class:'b-dark', text:'↻ Data', on:{ click: () => load().then(() => toast('Refreshed')) } }),
       el('button', { class:'b-dark', text:'⛶', on:{ click: () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen() } }), el('span', { id:'pnote', class:'meta sm', style:'align-self:center;opacity:.7' })]);
-    root.replaceChildren(el('div', { class:'pres' + (!sl.q && !sl.wallKeep && !LC.count() ? ' full' : '') }, [s, panel]), bar);   // no wall on this slide: the slide gets the whole screen
+    root.replaceChildren(el('div', { class:'pres' + (sl.full || (!sl.q && !sl.wallKeep && !LC.count()) ? ' full' : '') }, [s, panel]), bar);   // no wall on this slide: the slide gets the whole screen
     fitText(s);
     if (data.guestLink && window.QRCode) try { new QRCode(qr, { text:data.guestLink, width:256, height:256 }); } catch (e) {}
     // phones show a copy of this slide above their wall
@@ -1582,7 +1583,7 @@ function Presenter(code){
       const gl = $('golive'); if (gl) gl.style.display = r.info.pres ? 'none' : '';
       const wp = document.querySelector('.wallp'); if (wp) { lastPres = realPres;
         const k = !r.info.pres ? (sl.q ? 'preview' : 'rehearsal') : r.info.mode === 'paused' ? 'timeout' : r.info.mode === 'waiting' && r.posts.length ? 'frozen' : r.info.mode;   // frozen: last question's guesses stay up, greyed, to compare with the truth   // the whole panel looks boarded up when nobody can post
-        wp.dataset.st = k; if (k === 'frozen' || k === 'open') { const pr = document.querySelector('.pres.full'); if (pr) pr.classList.remove('full'); } wp.dataset.sign = k === 'rehearsal' ? '🚪 Not live' : '🚪 Closed'; }
+        wp.dataset.st = k; if ((k === 'frozen' || k === 'open') && !sl.full) { const pr = document.querySelector('.pres.full'); if (pr) pr.classList.remove('full'); } wp.dataset.sign = k === 'rehearsal' ? '🚪 Not live' : '🚪 Closed'; }
       const st = $('wstate'); if (st) {   // small status under the question; tap it to switch the wall
         const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - Date.now()).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
         st.textContent = t[0]; st.dataset.s = t[1]; st.dataset.act = !r.info.pres ? 'live' : r.info.mode === 'off' ? 'open' : r.info.mode === 'open' ? 'off' : '';
