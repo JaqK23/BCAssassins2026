@@ -852,7 +852,7 @@ function Agent(code){
   }
   function whisperSheet(){
     NAV++;
-    const to = el('select', {}, [el('option', { value:'', text:'Whisper to a living agent…' })].concat(S.whisperTo.map(n => el('option', { value:n, text:n }))));
+    const to = el('select', {}, [el('option', { value:'', text:'Whisper to anyone…' })].concat(S.whisperTo.map(n => el('option', { value:n, text:n }))));
     const txt = el('textarea', { maxlength:200, placeholder:'One anonymous message. True or a lie. Max 200 characters.' });
     const box = el('div', { class:'card whisper', style:'position:relative' }, [penguin(5, 'position:absolute;right:14px;top:12px'), el('div', { class:'label', text:'👻 Ghost whisper (one only)' }), to, el('div', { style:'height:10px' }), txt,
       twoTap('Send it into the night', 'Tap again: send (no take-backs)', 'b-dark', () => act('whisper', { to: to.value, text: txt.value }, 'Whisper sent. Spooky.')),
