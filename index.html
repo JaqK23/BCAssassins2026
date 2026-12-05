@@ -95,6 +95,8 @@ details summary{cursor:pointer;font-weight:700}
 .wallp[data-st=off],.wallp[data-st=waiting],.wallp[data-st=rehearsal]{border-color:#7d8a93;background:repeating-linear-gradient(0deg,#262a2d 0 46px,#1f2326 46px 49px)}
 .wallp[data-st=off] .q,.wallp[data-st=waiting] .q,.wallp[data-st=rehearsal] .q,.wallp[data-st=waiting] .cloud,.wallp[data-st=rehearsal] .cloud{opacity:.45;filter:grayscale(1)}
 .wallp[data-st=waiting]::after,.wallp[data-st=rehearsal]::after{content:attr(data-sign);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);font-family:Rye,Georgia,serif;font-size:min(9cqw,7cqh);color:#d9cbb3;background:#5a4330;border:3px solid #3a2a1b;border-radius:6px;padding:1.2cqh 4cqw;box-shadow:0 6px 18px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
+.wallp[data-st=frozen]{border-color:#7d8a93}.wallp[data-st=frozen] .cloud{filter:grayscale(1);opacity:.55}.wallp[data-st=frozen] .cloud span{cursor:default}
+.wallp[data-st=frozen]::before{content:'🔒 Guesses closed: how close were you?';font-size:min(3.6cqw,2.6cqh);color:#d9cbb3;background:#3a4046;border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
 .wallp[data-st=timeout]{border-color:var(--amber);background:linear-gradient(#2e2210,#1a1410)}
 .wallp .q{font-size:min(7cqw,5cqh);color:var(--gold);margin:0 0 1cqh}
 .wc{flex:1;position:relative;min-height:0;overflow:hidden}.wc-in{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.wc-in span{position:absolute;transform-origin:50% 50%;white-space:normal;text-align:center;line-height:1.1;width:max-content;animation:wcpop .5s ease-out backwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -1269,7 +1271,7 @@ function Presenter(code){
           };
           slides.push({ key:'g' + m.id, q:'', render: s => reveal(s) });
           // 4. the same reveal, with the victim's last words scribbled across the top
-          if (m.lastWords) slides.push({ key:'l' + m.id, q:'', render: s => reveal(s, true) });
+          if (m.lastWords) slides.push({ key:'g' + m.id, q:'', render: s => reveal(s, true) });   // same key: the guesses stay up
         });
         return;
       }
@@ -1395,7 +1397,7 @@ function Presenter(code){
       const cloud = $('cloud'); if (!cloud) return;
       const paused = r.info.mode !== 'open' || !r.info.pres;
       const gl = $('golive'); if (gl) gl.style.display = r.info.pres ? 'none' : '';
-      const wp = document.querySelector('.wallp'); if (wp) { const k = !r.info.pres ? 'rehearsal' : r.info.mode === 'paused' ? 'timeout' : r.info.mode;   // the whole panel looks boarded up when nobody can post
+      const wp = document.querySelector('.wallp'); if (wp) { const k = !r.info.pres ? 'rehearsal' : r.info.mode === 'paused' ? 'timeout' : r.info.mode === 'waiting' && r.posts.length ? 'frozen' : r.info.mode;   // frozen: last question's guesses stay up, greyed, to compare with the truth   // the whole panel looks boarded up when nobody can post
         wp.dataset.st = k; wp.dataset.sign = k === 'rehearsal' ? '🚪 Not live' : '🚪 Closed'; }
       const st = $('wstate'); if (st) {   // small status under the question; tap it to switch the wall
         const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - Date.now()).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
