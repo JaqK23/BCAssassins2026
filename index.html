@@ -606,7 +606,7 @@ function Agent(code){
   const root = $('root');
   const quietNow = () => form || sheet || ARMED || busyScreen();
   async function load(quiet){
-    try { S = await api('state', { c: code, hq: PARAMS.hq ? 1 : 0 }); if (PARAMS.demo && S && !S.showdown) S.showdown = 'JJ 🥩🧑🍳🥄';   // demo: preview the final-2 card
+    try { S = await api('state', { c: code, hq: PARAMS.hq ? 1 : 0 }); if (PARAMS.demo && S && !S.showdown) { S.showdown = true; S.target = ''; }   // demo: preview the final-2 card (target hidden, like the real thing)
       store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); syncPenguins(); }
     catch (e) {
       if (e.net) { if (S) { if (!quiet) toast(e.message, 4000); } else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'No signal from HQ' }), el('p', { text:e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: () => load() } })])])); return; }
@@ -702,7 +702,7 @@ function Agent(code){
             el('details', { style:'margin-top:8px' }, [el('summary', { class:'hint', style:'cursor:pointer', text:'✍️ Give your side' }), ex, micButton(ex), send])]));
     }
     if (S.showdown) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚔️ Showdown at high noon' }),
-      el('div', { class:'q', style:'margin:6px 0', text:'Just you and ' + S.showdown + ' left standing.' }),
+      el('div', { class:'q', style:'margin:6px 0', text:'Just you and one other agent left standing.' }),
       el('div', { text:'Kills are paused. Prepare for a showdown at high noon (well... during the presentation). You will have to convince the audience you are worthy of the win. The room votes. Keep it on the down low 🤫' })]));
     if (S.owed.length) {
       const c = el('div', { class:'card bad' }, [el('div', { class:'label', text:'📝 Report' + (S.owed.length > 1 ? 's' : '') + ' wanted' }), el('div', { class:'hint', text:'HQ needs the juicy details for the big reveal. Now or later, but do it.' })]);
