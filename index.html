@@ -1276,6 +1276,10 @@ function Presenter(code){
         return;
       }
       if (d.type === 'guesskills') { pushGuess(d.q); return; }
+      // ⚔️ only if the game ended with 2 agents left: each pleads for 30 seconds, then the room votes on the wall
+      if (d.type === 'winner' && data.finalTwo) { const [x, y] = data.finalTwo;
+        slides.push({ key:'showdown', q:'Who survives: ' + x + ' or ' + y + '? Type their name.', render: s => s.append(el('h2', { text:'⚔️ Final showdown' }),
+          el('p', { class:'xl' }, [el('b', { text:x }), ' vs ', el('b', { text:y })]), el('p', { text:'They have each other. 30 seconds each to plead your case, then the room decides on the wall. Biggest name wins.' })) }); }
       if (d.type === 'queen') { pushQueen(d); return; }
       if (d.type === 'awards' && !data.deck.some(x => x.type === 'queen')) pushQueen({});   // the Queen's slide goes just before the awards unless a 'queen' Deck row places it
       if (d.type === 'awards') { data.awards.forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
