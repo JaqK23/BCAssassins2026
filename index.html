@@ -14,7 +14,7 @@
 <script src="config.js"></script>
 <meta name="theme-color" content="#1a1410">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rye&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1a1410;--card:#2a2019;--card2:#33271e;--ink:#f3e9d8;--dim:#b6a58c;--amber:#e0a040;--red:#c8432f;--green:#6cc27a;--blue:#4f8fc9;--line:#4a3a2c;--gold:#f2c14e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -79,6 +79,9 @@ details summary{cursor:pointer;font-weight:700}
 .slide .story{font-size:calc(var(--k)*min(2.6cqw,5cqh));white-space:pre-wrap}
 .slide img.cartoon{max-height:46cqh;max-width:100%;object-fit:contain;border-radius:12px;align-self:center;margin-bottom:2cqh;box-shadow:0 0 40px #000;flex-shrink:1;min-height:0}
 .slide .ev{display:flex;gap:1cqw;margin-top:2cqh;flex-wrap:wrap}.slide .ev img{height:16cqh;border-radius:8px}
+.slide .whohd{display:flex;align-items:baseline;gap:1.5cqw;margin-top:1.5cqh}.slide .whohd .meta{margin:0}.slide .whonm{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(4.2cqw,7.5cqh));line-height:1.1}
+.slide .unbl{color:var(--gold);background:rgba(242,204,143,.15);border-radius:4px;padding:0 .15em;animation:unbl 1.2s ease-out}@keyframes unbl{from{filter:blur(.35em)}to{filter:none}}
+.slide .lwtop{font-family:'Permanent Marker',cursive;color:#f4e3c1;font-size:calc(var(--k)*min(4.4cqw,8cqh));line-height:1.15;transform:rotate(-2deg);margin:0 0 2cqh;text-align:center}.slide .lwtop small{display:block;font-size:.45em;color:var(--dim);margin-top:.4em}
 .slide .lw{font-size:calc(var(--k)*min(4cqw,7.5cqh));color:var(--gold);font-style:italic;margin-top:2cqh}
 .slide .num{position:absolute;right:2cqw;bottom:1.5cqh;color:var(--dim);font-size:12px}
 .slide table{font-size:calc(var(--k)*min(2.8cqw,5cqh));border-collapse:collapse}.slide td{padding:.5cqh 1.5cqw;border-bottom:1px solid var(--line)}
@@ -89,8 +92,10 @@ details summary{cursor:pointer;font-weight:700}
 .tmo{margin:auto;text-align:center;color:var(--gold);font-size:min(4cqw,4cqh);font-weight:700}.tmo .west{font-size:min(9cqw,8cqh);margin-bottom:2cqh}
 .wstate{font-size:min(3.6cqw,2.6cqh);margin:0 0 1cqh;cursor:pointer;user-select:none}.wstate[data-s=dim]{color:var(--dim)}.wstate[data-s=green]{color:#81b29a}.wstate[data-s=amber]{color:var(--amber)}
 .wallp .q{font-size:min(7cqw,5cqh);color:var(--gold);margin:0 0 1cqh}
+.wc{flex:1;position:relative;min-height:0;overflow:hidden}.wc-in{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.wc-in span{position:absolute;transform-origin:50% 50%;white-space:normal;text-align:center;line-height:1.1;width:max-content;animation:wcpop .5s ease-out backwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .cloud{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:1.5cqw 2.5cqw;overflow:hidden}
 .cloud span{display:inline-block;padding:.3cqh 1.5cqw;border-radius:8px;background:#2a2019;animation:pop .5s ease-out;cursor:pointer;line-height:1.15}
+@keyframes wcpop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 .join{font-size:min(4cqw,3cqh);color:var(--dim);display:flex;gap:3cqw;align-items:center;margin-top:1cqh}.join #qr img,.join #qr canvas{width:min(28cqw,22cqh);height:min(28cqw,22cqh);background:#fff;padding:4px;border-radius:6px}
 .pbar{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;gap:6px;align-items:center;padding:0 8px;background:#120e0b;border-top:1px solid var(--line);z-index:9;overflow-x:auto}
@@ -175,6 +180,43 @@ function twoTap(label, armed, cls, fn){
   });
   return b;
 }
+/* Presentation word cloud: repeated posts get bigger, everything is scattered round the middle on a spiral,
+   then the whole cloud is scaled to fit the slide, so nothing ever runs off the page. */
+function bigCloud(posts){
+  const g = {}; posts.forEach(t => { t = String(t).trim().replace(/\s+/g, ' '); if (!t) return; const x = t.toLowerCase().replace(/[.!?,;:]+$/, '');
+    (g[x] = g[x] || { text:t, n:0 }).n++; });
+  const list = Object.values(g).sort((a, b) => b.n - a.n || a.text.length - b.text.length).slice(0, 150), max = Math.max(1, ...list.map(x => x.n));
+  const box = el('div', { class:'wc' }), inner = el('div', { class:'wc-in' }); box.append(inner);
+  const cols = ['var(--gold)', '#e07a5f', '#81b29a', '#f2cc8f', '#d4a373', '#e9c46a', '#c9ada7', '#f4a261'];
+  const fonts = ['Rye,Georgia,serif', 'Georgia,serif', '"Courier New",monospace', '"Trebuchet MS",sans-serif', '"Arial Black",Impact,sans-serif', '"Brush Script MT","Segoe Script",cursive', 'Verdana,sans-serif'];
+  const hash = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  let lastW = 0, lastH = 0;
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight; if (W < 20 || H < 20 || (W === lastW && H === lastH)) return; lastW = W; lastH = H;
+    inner.replaceChildren(); inner.style.transform = '';
+    const base = Math.min(W, H * 1.6) / 40, placed = [], pad = base * 0.35;
+    list.forEach((x, i) => {
+      const hv = hash(x.text), r = max > 1 ? (x.n - 1) / (max - 1) : 0, fs = base * (1 + 3.2 * Math.sqrt(r)) * (x.text.length > 40 ? 0.8 : 1) * (0.85 + (hv % 31) / 100);
+      const rot = ((hv >>> 5) % 17) - 8;   // a slight tilt, -8 to +8 degrees
+      const sp = el('span', { text:x.text, title: x.n > 1 ? x.n + ' times' : '' });
+      sp.style.cssText = 'font-size:' + fs.toFixed(1) + 'px;color:' + (i === 0 && max > 1 ? 'var(--gold)' : cols[hash(x.text) % cols.length]) + ';max-width:' + Math.round(W * (x.text.length > 25 ? 0.3 : 0.45)) + 'px;font-weight:' + (r > 0.3 ? 800 : 600) + ';font-family:' + fonts[(hv >>> 3) % fonts.length] + ';transform:rotate(' + rot + 'deg);animation-delay:' + Math.min(i * 25, 1500) + 'ms';
+      inner.append(sp);
+      const w0 = sp.offsetWidth, h0 = sp.offsetHeight, ra = Math.abs(rot) * Math.PI / 180, w = w0 * Math.cos(ra) + h0 * Math.sin(ra), h = w0 * Math.sin(ra) + h0 * Math.cos(ra), a0 = (hash(x.text) % 628) / 100, ar = W / H;
+      let px = -w / 2, py = -h / 2;
+      for (let t = 0; t < 4000; t++) {   // walk out along a spiral until the word doesn't touch any other
+        const a = a0 + t * 0.35, d = t * base * 0.09;
+        px = Math.cos(a) * d * Math.sqrt(ar) - w / 2; py = Math.sin(a) * d / Math.sqrt(ar) - h / 2;
+        if (!placed.some(q => px < q.x + q.w + pad && px + w + pad > q.x && py < q.y + q.h + pad * 0.4 && py + h + pad * 0.4 > q.y)) break;
+      }
+      placed.push({ x:px, y:py, w, h }); sp.style.left = (px + (w - w0) / 2) + 'px'; sp.style.top = (py + (h - h0) / 2) + 'px';
+    });
+    const x0 = Math.min(...placed.map(q => q.x)), x1 = Math.max(...placed.map(q => q.x + q.w)), y0 = Math.min(...placed.map(q => q.y)), y1 = Math.max(...placed.map(q => q.y + q.h));
+    const k = Math.min(W * 0.96 / (x1 - x0), H * 0.96 / (y1 - y0), 1.5);   // a few posts stay a sensible size
+    inner.style.transform = 'translate(' + (W / 2) + 'px,' + (H / 2) + 'px) scale(' + k.toFixed(3) + ') translate(' + (-(x0 + x1) / 2) + 'px,' + (-(y0 + y1) / 2) + 'px)';
+  };
+  if (list.length) { new ResizeObserver(() => draw()).observe(box); requestAnimationFrame(draw); }
+  return box;
+}
 /* Shrinks the text in a box until it fits (used by slides and the phone's mini slide). */
 function fitText(box){
   if (!box) return; let k = 1; box.style.setProperty('--k', k);
@@ -217,7 +259,7 @@ function penguinDutyCard(eggs, decree){
   if (penguinsFound().length < 5 || window.DUTY_DONE || isQueen()) return null;   // back on duty each new game day
   const pb = (window.S_PB) || 3;
   if (!decree) return el('div', { class:'card hi' }, [el('div', { class:'label', text:'🐧 Penguin duty' }),
-    el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) has not asked for anything yet. When she does, her wish appears here, worth +' + pb + ' bonus points. You can serve her once each day.' })]);
+    el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) has not asked for anything yet. When she does, her wish appears here, worth +' + pb + ' bonus points. Serve her every time she asks: first to serve each wish wins.' })]);
   return el('div', { class:'card hi' }, [el('div', { class:'label', text:'🐧 Penguin duty' }),
     el('div', { text:'You found all 5 penguins. The Penguin Queen (Esther 🐧) requests:' }), el('div', { class:'q', style:'margin:6px 0', text: decree.text }),
     el('div', { class:'hint', text:'Keep it low key. The Queen prefers loyal subjects to loud ones. Then claim your +' + pb + ' bonus points.' }),
@@ -862,7 +904,7 @@ function Control(code){
   async function load(){
     if (loading) return; loading = true;
     try { D = await api('admin', { c: code }); store.set('ad_' + code, JSON.stringify(D)); if (!busyScreen() && !working) render(); }
-    catch (e) { if (!e.net) { store.del('ad_' + code); D = null; }   // HQ said no (old or wrong code): drop the saved copy so old test data never shows
+    catch (e) { if (!e.net) { store.del('ad_' + code); if (store.get('adminCode') === code) store.del('adminCode'); D = null; }   // HQ said no (old or wrong code): drop the saved copy so old test data never shows
       if (D) toast('⚠️ ' + e.message, 5000); else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad', text: e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: load } })])); }
     finally { loading = false; }
   }
@@ -1190,21 +1232,32 @@ function Presenter(code){
       const key = 'd' + n;
       if (d.type === 'murders') {
         data.murders.forEach((m, k) => {
+          // a later "Update:" from the killer is shown after the victim's side
+          const upRe = /(?:^|\n\s*\n)Update:\s*([\s\S]*)$/;
+          if (!m.killerUpdate) { const u = String(m.killerStory || '').match(upRe) || String(m.victimStory || '').match(upRe);
+            if (u) { m.killerUpdate = u[1].trim(); m.killerStory = String(m.killerStory || '').replace(upRe, '').trim(); m.victimStory = String(m.victimStory || '').replace(upRe, '').trim(); } }
           const head = s => { s.append(el('h2', { text:'Murder #' + (k + 1) })); if (m.cartoon) s.append(el('img', { class:'cartoon', src: driveImg(m.cartoon) })); s.append(el('p', { class:'meta sm', text:[m.when, m.weapon].filter(Boolean).join(' · ') })); };
           // 1. the killer's side (wall closed)
           slides.push({ key:'k' + m.id, q:'', render: s => { head(s); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.')); } });
           // 2. the victim's side: the room guesses on the wall
           slides.push({ key:'g' + m.id, q:'Murder #' + (k + 1) + ': whodunnit? And who got got?', render: s => { head(s);   // the killer's side stays up while the room guesses
-            s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.'), el('p', { class:'meta sm', text:'💀 The victim says…' }), story(m, m.victimStory, 'The victim took it to the grave.')); } });
+            s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.'), el('p', { class:'meta sm', text:'💀 The victim says…' }), story(m, m.victimStory, 'The victim took it to the grave.'));
+            if (m.killerUpdate) s.append(el('p', { class:'meta sm', text:'🗡️ The killer adds…' }), story(m, m.killerUpdate, '')); } });
           // 3. the reveal (the guesses stay on screen)
-          const reveal = s => {
-            s.append(el('h2', { text:'Murder #' + (k + 1) + ': the truth' }), el('p', { class:'xl' }, [el('b', { text:m.assassin }), ' got ', el('b', { text:m.victim })]));
+          // the reveal: the same story, everything un-blurred (the hidden bits glow), with each side's name big next to its heading
+          const who = (label, name) => el('div', { class:'whohd' }, [el('span', { class:'meta sm', text:label }), el('span', { class:'whonm', text:name })]);
+          const reveal = (s, lw) => {
+            if (lw) s.append(el('div', { class:'lwtop' }, [el('span', { text:'"' + m.lastWords + '"' }), el('small', { text:'— ' + m.victim + '’s last words' })]));
+            s.append(el('h2', { text:'Murder #' + (k + 1) + ': the truth' }), el('p', { class:'meta sm', text:[m.when, m.weapon].filter(Boolean).join(' · ') }));
+            s.append(who('🗡️ The killer says…', m.assassin), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.', true),
+              who('💀 The victim says…', m.victim), story(m, m.victimStory, 'The victim took it to the grave.', true));
+            if (m.killerUpdate) s.append(who('🗡️ The killer adds…', m.assassin), story(m, m.killerUpdate, '', true));
             const imgs = m.evidence.filter(u => /drive\.google|\.(jpe?g|png|gif|webp)/i.test(u)).slice(0, 4);
             if (imgs.length) s.append(el('div', { class:'ev' }, imgs.map(u => el('img', { src: driveImg(u, 600), onerror:'this.remove()' }))));
           };
-          slides.push({ key:'g' + m.id, q:'', render: reveal });
-          // 4. the same reveal, with the victim's last words added underneath
-          if (m.lastWords) slides.push({ key:'l' + m.id, q:'', render: s => { reveal(s); s.append(el('p', { class:'meta sm', style:'margin-top:2cqh', text:'💀 Last words' }), el('div', { class:'lw', text:'"' + m.lastWords + '"' }), el('div', { class:'meta sm', text:'— ' + m.victim })); } });
+          slides.push({ key:'g' + m.id, q:'', render: s => reveal(s) });
+          // 4. the same reveal, with the victim's last words scribbled across the top
+          if (m.lastWords) slides.push({ key:'l' + m.id, q:'', render: s => reveal(s, true) });
         });
         return;
       }
@@ -1218,18 +1271,18 @@ function Presenter(code){
         }
         if (d.type === 'daywalls' || !data.deck.some(x => x.type === 'daywalls')) (data.dayWalls || []).forEach((dw, k) => slides.push({ key:'w' + k, q:'', render: s => {
           s.append(el('h2', { text: dw.day + '\'s wall' }));
-          const g = {}; dw.posts.forEach(t => { const x = t.toLowerCase(); (g[x] = g[x] || { text:t, n:0 }).n++; });
-          const list = Object.values(g).sort((a, b) => b.n - a.n).slice(0, 60), max = Math.max(1, ...list.map(x => x.n));
-          s.append(el('div', { class:'cloud', style:'flex:1;justify-content:center;align-content:center' }, list.map(x => el('span', { style:'font-size:calc(var(--k)*' + (2 + 4 * x.n / max).toFixed(1) + 'cqw)', text:x.text }))));
+          s.append(bigCloud(dw.posts));
         } }));
         return;
       }
       if (d.type === 'guesskills') { pushGuess(d.q); return; }
+      if (d.type === 'queen') { pushQueen(d); return; }
+      if (d.type === 'awards' && !data.deck.some(x => x.type === 'queen')) pushQueen({});   // the Queen's slide goes just before the awards unless a 'queen' Deck row places it
       if (d.type === 'awards') { data.awards.forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
       pushGeneric(d, key);
     });
     // Story text with the killer's and victim's names blurred. In review mode Jaq taps a word to blur or unblur it (saved to the Presentation tab).
-    function story(m, text, empty){
+    function story(m, text, empty, plain){   // plain: the reveal, nothing blurred, the hidden bits glow
       if (!text) return el('div', { class:'story', text: empty });
       const norm = w => w.toLowerCase().replace(/['’]s$/, '');
       const list = (m.blur || []), off = new Set(list.filter(x => x[0] === '!').map(x => norm(x.slice(1))));
@@ -1239,6 +1292,7 @@ function Presenter(code){
       String(text).split(/([\p{L}\p{N}'’]+|\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)/u).forEach((t, n) => {
         if (!(n % 2)) { if (t) box.append(t); return; }
         const isEmo = /\p{Extended_Pictographic}/u.test(t), k = norm(t), hit = isEmo ? [...t].some(c => emo.has(c)) : on.has(k);
+        if (plain) { box.append(hit ? el('span', { class:'unbl', text:t }) : t); return; }
         const sp = el('span', { class: 'w' + (hit ? ' bl' : ''), text: hit && !review ? (isEmo ? '🙈' : t.replace(/[^\s]/g, 'x')) : t });
         if (review && !isEmo) sp.addEventListener('click', () => toggleBlur(m, k, (m.autoBlur || []).some(x => norm(x) === k)));
         box.append(sp);
@@ -1248,6 +1302,16 @@ function Presenter(code){
     function statRows(){ return [['Agents', data.stats.players], ['Kills', data.stats.kills], ['Survivors', data.stats.alive], ['Surprise weapon kills', data.stats.weaponKills], ['Kill lines said', data.stats.lines], ['Kills contested', data.stats.contested], ['Failed attempts and gossip', data.stats.gossip], ['Ghost whispers', data.stats.whispers], ['Wall posts', data.stats.wall]].filter(r => r[1] !== undefined); }
     function pushGuess(q){ slides.push({ key:'guesskills', q: q || 'How many successful kills?', render: s => s.append(el('h2', { text:'Guess the kills' }),
       el('p', { class:'xl', text: data.stats.players + ' agents played.' }), el('p', { text:'How many successful kills were there? Put your guess on the wall.' })) }); }
+    // 👑 who served the Penguin Queen, and what she asked for
+    function pushQueen(d){ const q = data.queen; if (!q || !q.served || !q.served.length) return;
+      slides.push({ key:'queen', q: d.q || 'What should the Penguin Queen ask for next year?', render: s => {
+        const by = {}, wish = {}; q.served.forEach(x => { by[x.who] = (by[x.who] || 0) + 1; if (x.req) wish[x.req] = (wish[x.req] || 0) + 1; });
+        s.append(el('h2', { text: d.title || '👑 The Penguin Queen' }), el('p', { class:'xl', text: q.name + ' was served ' + q.served.length + ' time' + (q.served.length > 1 ? 's' : '') }));
+        if (q.asked) s.append(el('p', { class:'meta sm', text:'She made ' + q.asked + ' royal request' + (q.asked > 1 ? 's' : '') + '. Her loyal subjects:' }));
+        s.append(el('table', {}, Object.entries(by).sort((a, b) => b[1] - a[1]).map(([w, n], j) => el('tr', { style: j === 0 ? 'color:var(--gold)' : '' }, [el('td', { text: (j === 0 ? '🥇 ' : '🐧 ') + w }), el('td', { text: '× ' + n })]))));
+        const ws = Object.entries(wish).sort((a, b) => b[1] - a[1]);
+        if (ws.length) s.append(el('p', { class:'sm', style:'margin-top:2cqh' }, [el('span', { class:'meta', text:'Her wishes: ' }), ws.map(([w, n]) => w + (n > 1 ? ' (× ' + n + ')' : '')).join(' · ')]));
+      } }); }
     function pushGeneric(d, key){ slides.push({ key, q: d.q, render: s => {
         if (d.title) s.append(el(d.type === 'title' ? 'h1' : 'h2', { text:d.title }));
         if (d.text) s.append(el('p', { text:d.text }));
