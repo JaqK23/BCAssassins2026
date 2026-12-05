@@ -91,6 +91,11 @@ details summary{cursor:pointer;font-weight:700}
 .cdown{font-size:22px;font-weight:700;color:var(--gold);margin:10px 0;font-variant-numeric:tabular-nums}.tmo .cdown{font-size:min(6cqw,6cqh);margin-top:2cqh}
 .tmo{margin:auto;text-align:center;color:var(--gold);font-size:min(4cqw,4cqh);font-weight:700}.tmo .west{font-size:min(9cqw,8cqh);margin-bottom:2cqh}
 .wstate{font-size:min(3.6cqw,2.6cqh);margin:0 0 1cqh;cursor:pointer;user-select:none}.wstate[data-s=dim]{color:var(--dim)}.wstate[data-s=green]{color:#81b29a}.wstate[data-s=amber]{color:var(--amber)}
+.wallp{transition:background .4s,border-color .4s}
+.wallp[data-st=off],.wallp[data-st=waiting],.wallp[data-st=rehearsal]{border-color:#7d8a93;background:repeating-linear-gradient(0deg,#262a2d 0 46px,#1f2326 46px 49px)}
+.wallp[data-st=off] .q,.wallp[data-st=waiting] .q,.wallp[data-st=rehearsal] .q,.wallp[data-st=waiting] .cloud,.wallp[data-st=rehearsal] .cloud{opacity:.45;filter:grayscale(1)}
+.wallp[data-st=waiting]::after,.wallp[data-st=rehearsal]::after{content:attr(data-sign);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);font-family:Rye,Georgia,serif;font-size:min(9cqw,7cqh);color:#d9cbb3;background:#5a4330;border:3px solid #3a2a1b;border-radius:6px;padding:1.2cqh 4cqw;box-shadow:0 6px 18px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
+.wallp[data-st=timeout]{border-color:var(--amber);background:linear-gradient(#2e2210,#1a1410)}
 .wallp .q{font-size:min(7cqw,5cqh);color:var(--gold);margin:0 0 1cqh}
 .wc{flex:1;position:relative;min-height:0;overflow:hidden}.wc-in{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.wc-in span{position:absolute;transform-origin:50% 50%;white-space:normal;text-align:center;line-height:1.1;width:max-content;animation:wcpop .5s ease-out backwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .cloud{flex:1;display:flex;flex-wrap:wrap;align-content:flex-start;gap:1.5cqw 2.5cqw;overflow:hidden}
@@ -1390,6 +1395,8 @@ function Presenter(code){
       const cloud = $('cloud'); if (!cloud) return;
       const paused = r.info.mode !== 'open' || !r.info.pres;
       const gl = $('golive'); if (gl) gl.style.display = r.info.pres ? 'none' : '';
+      const wp = document.querySelector('.wallp'); if (wp) { const k = !r.info.pres ? 'rehearsal' : r.info.mode === 'paused' ? 'timeout' : r.info.mode;   // the whole panel looks boarded up when nobody can post
+        wp.dataset.st = k; wp.dataset.sign = k === 'rehearsal' ? '🚪 Not live' : '🚪 Closed'; }
       const st = $('wstate'); if (st) {   // small status under the question; tap it to switch the wall
         const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - Date.now()).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
         st.textContent = t[0]; st.dataset.s = t[1]; st.dataset.act = !r.info.pres ? 'live' : r.info.mode === 'off' ? 'open' : r.info.mode === 'open' ? 'off' : ''; }
