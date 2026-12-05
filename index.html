@@ -326,16 +326,19 @@ function ghostScatter(list){
 }
 /* How each award is decided, as a real Excel formula (Posse = the agents table, Bodies = the kills table). Western names, valid syntax. */
 const awBase = t => String(t || '').replace(/\s*\(tie\)\s*$/, '').replace(/^[^\p{L}]+/u, '').trim().toLowerCase();
+// One pretend data model for every formula:
+//   Posse[Agent, Status ("Alive"/"Dead"), Points, Kills, Bounty, Died At]   Bodies[Killer, Victim, When, Verdict ("Stands"/"Overruled")]
+//   Ledger[Agent, When, Points] (every point ever scored)   Reports[Agent, Status ("Filed"/"Owed")]
 const AWARD_FX = {
-  'top scorer': '=XLOOKUP(MAX(Posse[Points]), Posse[Points], Posse[Agent])',
-  'top scoring ghost': '=LET(Ghosts, FILTER(Posse[Agent], Posse[Status]="Dead"), Afterlife, SUMIFS(Ledger[Points], Ledger[Agent], Ghosts, Ledger[Time], ">" & XLOOKUP(Ghosts, Posse[Agent], Posse[Died At])), FILTER(Ghosts, Afterlife=MAX(Afterlife)))',
-  'wooden spoon': '=LET(BinFire, 5*COUNTIFS(Bodies[Killer], Posse[Agent], Bodies[Status], "Overruled") + COUNTIFS(Reports[Agent], Posse[Agent], Reports[Status], "Owed") - Posse[Points], XLOOKUP(MAX(BinFire), BinFire, Posse[Agent]))',
-  'most prolific': '=LET(Notches, Posse[Kills], FILTER(Posse[Agent], Notches=MAX(Notches)))',
-  'bounty hunter': '=LET(Bounty, Posse[Kill Lines]+Posse[Weapon Bonus]+Posse[Side Quests], FILTER(Posse[Agent], Bounty=MAX(Bounty)))',
-  'first blood': '=TAKE(SORTBY(Bodies[Killer], Bodies[When], 1), 1)',
-  'longest-living pacifist': '=LET(Peaceful, Posse[Kills]=0, Lasted, IF(Posse[Status]="Alive", NOW(), Posse[Died At]), XLOOKUP(MAX(FILTER(Lasted, Peaceful)), Lasted/Peaceful, Posse[Agent]))',
+  'top scorer': '=FILTER(Posse[Agent], Posse[Points]=MAX(Posse[Points]))',
+  'top scoring ghost': '=LET(Ghosts, FILTER(Posse[Agent], Posse[Status]="Dead"), Afterlife, SUMIFS(Ledger[Points], Ledger[Agent], Ghosts, Ledger[When], ">"&XLOOKUP(Ghosts, Posse[Agent], Posse[Died At])), FILTER(Ghosts, Afterlife=MAX(Afterlife)))',
+  'wooden spoon': '=LET(BinFire, 5*COUNTIFS(Bodies[Killer], Posse[Agent], Bodies[Verdict], "Overruled") + COUNTIFS(Reports[Agent], Posse[Agent], Reports[Status], "Owed") - Posse[Points], FILTER(Posse[Agent], BinFire=MAX(BinFire)))',
+  'most prolific': '=FILTER(Posse[Agent], Posse[Kills]=MAX(Posse[Kills]))',
+  'bounty hunter': '=FILTER(Posse[Agent], Posse[Bounty]=MAX(Posse[Bounty]))',
+  'first blood': '=XLOOKUP(MINIFS(Bodies[When], Bodies[Verdict], "Stands"), Bodies[When], Bodies[Killer])',
+  'longest-living pacifist': '=LET(Lasted, IF(Posse[Status]="Alive", NOW(), Posse[Died At]), Peaceful, Posse[Kills]=0, XLOOKUP(MAX(FILTER(Lasted, Peaceful)), IF(Peaceful, Lasted), Posse[Agent]))',
   'speedrun (first out)': '=XLOOKUP(MIN(Posse[Died At]), Posse[Died At], Posse[Agent])',
-  'winner': '=LET(Standing, FILTER(Posse[Agent], Posse[Status]="Alive"), IF(ROWS(Standing)=1, Standing, XLOOKUP(MAX(Posse[Points]), Posse[Points], Posse[Agent])))'
+  'winner': '=LET(Standing, FILTER(Posse[Agent], Posse[Status]="Alive"), IF(ROWS(Standing)=1, Standing, FILTER(Posse[Agent], Posse[Points]=MAX(Posse[Points]))))'
 };
 function xlf(title, small){ const f = AWARD_FX[awBase(title)] || AWARD_FX[title]; if (!f) return null;
   return el('div', { class:'xlf' + (small ? ' sm' : '') }, [el('span', { class:'fx', text:'fx' }), el('code', { text:f })]); }
