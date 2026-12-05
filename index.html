@@ -331,7 +331,7 @@ const awBase = t => String(t || '').replace(/\s*\(tie\)\s*$/, '').replace(/^[^\p
 //   Ledger[Agent, When, Points] (every point ever scored)   Reports[Agent, Status ("Filed"/"Owed")]
 const AWARD_FX = {
   'top scorer': '=FILTER(Posse[Agent], Posse[Points]=MAX(Posse[Points]))',
-  'top scoring ghost': '=LET(Ghosts, FILTER(Posse[Agent], Posse[Status]="Dead"), Afterlife, SUMIFS(Ledger[Points], Ledger[Agent], Ghosts, Ledger[When], ">"&XLOOKUP(Ghosts, Posse[Agent], Posse[Died At])), FILTER(Ghosts, Afterlife=MAX(Afterlife)))',
+  'top scoring ghost': '=LET(Ghosts, FILTER(Posse[Agent], Posse[Status]="Dead"), Afterlife, MAP(Ghosts, LAMBDA(g, SUM(FILTER(Ledger[Points], (Ledger[Agent]=g)*(Ledger[When]>XLOOKUP(g, Posse[Agent], Posse[Died At])), 0)))), FILTER(Ghosts, Afterlife=MAX(Afterlife)))',
   'wooden spoon': '=LET(BinFire, 5*COUNTIFS(Bodies[Killer], Posse[Agent], Bodies[Verdict], "Overruled") + COUNTIFS(Reports[Agent], Posse[Agent], Reports[Status], "Owed") - Posse[Points], FILTER(Posse[Agent], BinFire=MAX(BinFire)))',
   'most prolific': '=FILTER(Posse[Agent], Posse[Kills]=MAX(Posse[Kills]))',
   'bounty hunter': '=FILTER(Posse[Agent], Posse[Bounty]=MAX(Posse[Bounty]))',
