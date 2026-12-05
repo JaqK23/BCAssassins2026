@@ -98,6 +98,8 @@ details summary{cursor:pointer;font-weight:700}
 .slide .rum-bubble{position:relative;flex:1;background:#f6ecff;color:#2a1b33;border-radius:24px;padding:3cqh 3cqw;font-size:calc(var(--k)*min(3.4cqw,6cqh));line-height:1.35;font-style:italic;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .slide .rum-bubble::after{content:'';position:absolute;left:8%;bottom:-2.5cqh;border:1.5cqh solid transparent;border-top:2.5cqh solid #f6ecff;border-bottom:0}
 .pres.full{grid-template-columns:1fr}.pres.full .wallp{display:none}
+.slide .awgrid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:2.5cqh 2.5cqw;flex:1;min-height:0}.slide .awc{background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:2cqh 2cqw;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}
+.slide .awt{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(2.6cqw,4.6cqh));line-height:1.15}.slide .aww{font-weight:800;font-size:calc(var(--k)*min(3.4cqw,6cqh));margin:.6cqh 0}
 .slide .lw{font-size:calc(var(--k)*min(4cqw,7.5cqh));color:var(--gold);font-style:italic;margin-top:2cqh}
 .slide .num{position:absolute;right:2cqw;bottom:1.5cqh;color:var(--dim);font-size:12px}
 .slide table{font-size:calc(var(--k)*min(2.8cqw,5cqh));border-collapse:collapse}.slide td{padding:.5cqh 1.5cqw;border-bottom:1px solid var(--line)}
@@ -1392,7 +1394,12 @@ function Presenter(code){
           el('p', { class:'xl' }, [el('b', { text:x }), ' vs ', el('b', { text:y })]), !data.finalTwo ? el('p', { class:'meta sm', text:'🧪 Demo only: this slide appears only if 2 agents are left' }) : null, el('p', { text:'They have each other. 30 seconds each to plead your case, then the room decides on the wall. Biggest name wins.' })) }); }
       if (d.type === 'queen') { pushQueen(d); return; }
       if (d.type === 'awards' && !data.deck.some(x => x.type === 'queen')) pushQueen({});   // the Queen's slide goes just before the awards unless a 'queen' Deck row places it
-      if (d.type === 'awards') { (PARAMS.demo && !data.awards.some(a => /ghost/i.test(a.title)) ? data.awards.concat([{ title:'👻 Top scoring ghost', who:'Erik', why:'🧪 demo: the real one appears once Code.gs is pasted' }]) : data.awards).forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
+      if (d.type === 'awards') {   // the minor awards 4 to a page in a grid, then the main one (Top scorer) on its own
+        const aw = PARAMS.demo && !data.awards.some(a => /ghost/i.test(a.title)) ? data.awards.concat([{ title:'👻 Top scoring ghost', who:'Erik', why:'🧪 demo: the real one appears once Code.gs is pasted' }]) : data.awards;
+        const main = aw.filter(a => /^Top scorer/.test(a.title)), minor = aw.filter(a => !/^Top scorer/.test(a.title));
+        for (let g = 0; g < minor.length; g += 4) { const four = minor.slice(g, g + 4);
+          slides.push({ key:'ag' + g, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('div', { class:'awgrid' }, four.map(a => el('div', { class:'awc' }, [el('div', { class:'awt', text:'🏅 ' + a.title }), el('div', { class:'aww', text:a.who }), el('div', { class:'meta sm', text:a.why })])))) }); }
+        main.forEach((a, k) => slides.push({ key:'a' + k, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why })) })); return; }
       pushGeneric(d, key);
       // the winner reveal first shows the opening "who won?" guesses, greyed, to compare; then the same slide opens its own wall
       if (d.type === 'winner') { const pn = data.deck.findIndex(x => x.q && /\bw[io]n\b|winner/i.test(x.q)); if (pn > -1 && pn < n) { const w = slides[slides.length - 1];
