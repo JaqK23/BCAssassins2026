@@ -1392,9 +1392,11 @@ function Presenter(code){
     if (busy) return; busy = true;
     try {
       const sl = slides[i]; if (!sl) return;
-      const r = await api('wallFeed', { c:code, key: sl.key });
+      let r = await api('wallFeed', { c:code, key: sl.key });
+      // ?demo=1 on the presenter link: fake guesses so Jaq can see how a live wall looks. Nothing is saved; drop the ?demo=1 to go back.
+      if (PARAMS.demo && !r.info.pres && /^g/.test(sl.key)) r = { info: Object.assign({}, r.info, { pres: true, mode: sl.q ? 'open' : 'waiting' }), posts: ['Erik', 'Erik', 'Erik obviously', 'Jack F 🤠', 'Jack F 🤠', 'The penguin did it', 'Ben G.', 'Esther 🐧', 'Butler, laundry room', 'Erik', 'Lana Banana 🐒', 'Jack F 🤠'].map((t, n) => ({ id: -1 - n, text: t })) };
       // Presentation mode switched on while this slide is showing: hand the wall to this slide now
-      if (r.info.pres && sl.q && r.info.key !== sl.key) api('setSlide', { c:code, key: sl.key, q: sl.q, view: lastView }).catch(() => {});
+      if (!PARAMS.demo && r.info.pres && sl.q && r.info.key !== sl.key) api('setSlide', { c:code, key: sl.key, q: sl.q, view: lastView }).catch(() => {});
       const cloud = $('cloud'); if (!cloud) return;
       const paused = r.info.mode !== 'open' || !r.info.pres;
       const gl = $('golive'); if (gl) gl.style.display = r.info.pres ? 'none' : '';
@@ -1403,7 +1405,8 @@ function Presenter(code){
         wp.dataset.st = k; wp.dataset.sign = k === 'rehearsal' ? '🚪 Not live' : '🚪 Closed'; }
       const st = $('wstate'); if (st) {   // small status under the question; tap it to switch the wall
         const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - Date.now()).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
-        st.textContent = t[0]; st.dataset.s = t[1]; st.dataset.act = !r.info.pres ? 'live' : r.info.mode === 'off' ? 'open' : r.info.mode === 'open' ? 'off' : ''; }
+        st.textContent = t[0]; st.dataset.s = t[1]; st.dataset.act = !r.info.pres ? 'live' : r.info.mode === 'off' ? 'open' : r.info.mode === 'open' ? 'off' : '';
+        if (PARAMS.demo) { st.textContent = '🧪 Demo: fake guesses, nothing saved, players see nothing'; st.dataset.act = ''; } }
       if (r.info.pres && (r.info.mode === 'paused' || r.info.mode === 'off')) {   // timeout or closed: the wall's contents go and the message takes their place
         const shut = r.info.mode === 'off';
         cloud.replaceChildren(el('div', { class:'tmo' }, [el('div', { class:'west', text: shut ? '🚪 Closed' : '⏸ Timeout' }), el('div', { text: r.info.note || (shut ? CLOSED_NOTE : TMO_NOTE) }), !shut && r.info.pauseUntil ? cdown(r.info.pauseUntil, r.info.now) : null])); lastSeen = {}; return; }
