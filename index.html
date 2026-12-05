@@ -1451,7 +1451,7 @@ function Presenter(code){
         const wk = lk ? { key:'d' + pn, q:'', wallKeep:true, wq: data.deck[pn].q } : { key, q:'' };
         slides.push(Object.assign({}, wk, { render: s => top(s, false) }), Object.assign({}, wk, { render: s => top(s, true) }));
         slides.push({ key, q: d.q, render: s => { s.append(el('h2', { text:'🏁 Final leaderboard' }));
-          s.append(el('ol', { class:'lbcols' }, data.leaderboard.map(r => el('li', {}, [el('span', { text: r.name + (r.ghost ? ' 👻' : '') }), el('b', { text: r.points + ' pts' })]))));
+          s.append(el('table', { class:'lbfade' }, data.leaderboard.slice(0, 12).map((r, k) => el('tr', {}, [el('td', { text:String(k + 1) }), el('td', { text:(r.ghost ? '👻 ' : '') + r.name }), el('td', { style:'color:var(--gold)', text:r.points + ' pts' })]))));
           s.append(el('p', { class:'meta sm', text:'👻 = a ghost by the end' })); } });
         return; }
       pushGeneric(d, key);
