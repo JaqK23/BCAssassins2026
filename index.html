@@ -1440,10 +1440,10 @@ function Presenter(code){
           if (m.lastWords) slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => reveal(s, true) });
           // 🤠 an overruled kill (the #IsJackBack saga): the group chat piles up over the reveal one message per click, then OVERRULED, then a happy cowboy
           const saga = SAGAS[m.id] || (m.overruled ? { msgs: [], tags: [] } : null);
-          if (saga) { const N = saga.msgs.length, top = n => s => { reveal(s); s.append(sagaLayer(saga, n)); };
-            for (let j = 1; j <= N; j++) slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: top(j) });
-            slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => { top(N)(s); s.append(el('div', { class:'stamp', text:'OVERRULED' })); } });
-            slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => { top(N)(s); s.append(el('div', { class:'stamp old', text:'OVERRULED' }), el('div', { class:'cowpop' }, [saga.img ? el('img', { src: driveImg(saga.img, 900), onerror:'this.replaceWith(document.createTextNode("🤠👍"))' }) : el('div', { class:'cowemo', text:'🤠👍' }), el('div', { class:'cowcap', text: saga.cap || 'Jack is back, partner.' })])); } }); }   // same key: the guesses stay up
+          if (saga) { const SQ = saga.q || 'Free Jack or Jack stays dead? Have your say', N = saga.msgs.length, top = n => s => { reveal(s); s.append(sagaLayer(saga, n)); };
+            for (let j = 1; j <= N; j++) slides.push({ key:'s' + m.id, q: SQ, render: top(j) });
+            slides.push({ key:'s' + m.id, q: SQ, render: s => { top(N)(s); s.append(el('div', { class:'stamp', text:'OVERRULED' })); } });
+            slides.push({ key:'s' + m.id, q: SQ, render: s => { top(N)(s); s.append(el('div', { class:'stamp old', text:'OVERRULED' }), el('div', { class:'cowpop' }, [saga.img ? el('img', { src: driveImg(saga.img, 900), onerror:'this.replaceWith(document.createTextNode("🤠👍"))' }) : el('div', { class:'cowemo', text:'🤠👍' }), el('div', { class:'cowcap', text: saga.cap || 'Jack is back, partner.' })])); } }); }   // same key: the guesses stay up
         });
         pushRumours(Infinity);
         return;
