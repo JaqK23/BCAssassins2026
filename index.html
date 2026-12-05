@@ -90,13 +90,13 @@ details summary{cursor:pointer;font-weight:700}
 .slide .bl{filter:blur(.35em);user-select:none}.slide.rev .w{cursor:pointer;border-radius:4px}.slide.rev .w:hover{background:rgba(255,255,255,.12)}.slide.rev .bl{filter:blur(.35em);outline:2px dashed rgba(224,122,95,.8);border-radius:4px}.slide.rev .bl:hover{filter:none}.revnote{font-size:min(2cqw,2cqh);color:var(--amber);margin-bottom:1cqh}
 .cdown{font-size:22px;font-weight:700;color:var(--gold);margin:10px 0;font-variant-numeric:tabular-nums}.tmo .cdown{font-size:min(6cqw,6cqh);margin-top:2cqh}
 .tmo{margin:auto;text-align:center;color:var(--gold);font-size:min(4cqw,4cqh);font-weight:700}.tmo .west{font-size:min(9cqw,8cqh);margin-bottom:2cqh}
-.wstate{font-size:min(3.6cqw,2.6cqh);margin:0 0 1cqh;cursor:pointer;user-select:none}.wstate[data-s=dim]{color:var(--dim)}.wstate[data-s=green]{color:#81b29a}.wstate[data-s=amber]{color:var(--amber)}
+.wstate{font-size:min(3.6cqw,2.6cqh);margin:0 0 1cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;user-select:none}.wstate[data-s=dim]{color:var(--dim)}.wstate[data-s=green]{color:#81b29a}.wstate[data-s=amber]{color:var(--amber)}
 .wallp{transition:background .4s,border-color .4s}
 .wallp[data-st=off],.wallp[data-st=waiting],.wallp[data-st=rehearsal]{border-color:#7d8a93;background:repeating-linear-gradient(0deg,#262a2d 0 46px,#1f2326 46px 49px)}
 .wallp[data-st=off] .q,.wallp[data-st=waiting] .q,.wallp[data-st=rehearsal] .q,.wallp[data-st=waiting] .cloud,.wallp[data-st=rehearsal] .cloud{opacity:.45;filter:grayscale(1)}
 .wallp[data-st=waiting]::after,.wallp[data-st=rehearsal]::after{content:attr(data-sign);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);font-family:Rye,Georgia,serif;font-size:min(9cqw,7cqh);color:#d9cbb3;background:#5a4330;border:3px solid #3a2a1b;border-radius:6px;padding:1.2cqh 4cqw;box-shadow:0 6px 18px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
 .wallp[data-st=frozen]{border-color:#7d8a93}.wallp[data-st=frozen] .cloud{filter:grayscale(1);opacity:.55}.wallp[data-st=frozen] .cloud span{cursor:default}
-.wallp[data-st=frozen]::before{content:'🔒 Guesses closed: how close were you?';font-size:min(3.6cqw,2.6cqh);color:#d9cbb3;background:#3a4046;border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
+.wallp[data-st=frozen]::before{content:'🔒 Guesses closed: how close were you?';position:absolute;z-index:2;bottom:12cqh;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:min(3.6cqw,2.6cqh);color:#d9cbb3;background:#3a4046;border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
 .wallp[data-st=preview]::before{content:'○ Rehearsal: this slide opens the wall when live';font-size:min(3.6cqw,2.6cqh);color:var(--dim);border:1px dashed var(--dim);border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
 .cloud.lc{display:block;position:relative;min-height:0}.lc-box{position:absolute;inset:0;overflow:hidden}.lc-in{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .8s ease}
 .cloud .lc-in span{position:absolute;display:block;white-space:normal;text-align:center;line-height:1.1;width:max-content;padding:.1em .3em;border-radius:6px;background:rgba(42,32,25,.6);transition:left .8s ease,top .8s ease,opacity .4s;animation:wcpop .5s ease-out backwards;cursor:pointer;font-weight:700}
@@ -234,14 +234,14 @@ function liveCloud(){
   const box = el('div', { class:'lc-box' }), inner = el('div', { class:'lc-in' }), tmo = el('div', { class:'lc-tmo' }); box.append(inner);
   const cols = ['var(--gold)', '#e07a5f', '#81b29a', '#f2cc8f', '#d4a373', '#e9c46a', '#c9ada7', '#f4a261'];
   const hash = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-  const spans = new Map(); let last = [], hideFn = null;
+  const spans = new Map(); let last = [], hideFn = null, drawn = false;
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight; if (W < 20 || H < 20 || !last.length) { inner.style.transform = ''; return; }
     const max = Math.max(1, ...last.map(g => g.n)), base = Math.min(W, H * 1.4) / 22, placed = [], pad = base * 0.15;
     last.forEach((g, i) => {
       let sp = spans.get(g.text.toLowerCase());
       if (!sp) { sp = el('span', { text:g.text, title:'Double-click to hide' }); sp.style.color = cols[hash(g.text) % cols.length];
-        sp.addEventListener('dblclick', () => hideFn && hideFn(sp._g)); spans.set(g.text.toLowerCase(), sp); inner.append(sp); }
+        sp.addEventListener('dblclick', () => hideFn && hideFn(sp._g)); sp.addEventListener('animationend', () => { sp.style.animation = 'none'; }, { once:true }); spans.set(g.text.toLowerCase(), sp); inner.append(sp); }
       sp._g = g; const r = max > 1 ? (g.n - 1) / (max - 1) : 0;
       sp.style.fontSize = (base * (1 + 2.6 * Math.sqrt(r))).toFixed(1) + 'px'; const lg = g.text.length > 18; sp.style.whiteSpace = lg ? 'normal' : 'nowrap'; sp.style.maxWidth = lg ? Math.round(base * 11) + 'px' : 'none';
       const w = sp.offsetWidth, h = sp.offsetHeight, a0 = (hash(g.text) % 628) / 100, ar = Math.pow(W / H, 0.25);
@@ -253,7 +253,9 @@ function liveCloud(){
     });
     const x0 = Math.min(...placed.map(q => q.x)), x1 = Math.max(...placed.map(q => q.x + q.w)), y0 = Math.min(...placed.map(q => q.y)), y1 = Math.max(...placed.map(q => q.y + q.h));
     const k = Math.min(W * 0.94 / (x1 - x0), H * 0.94 / (y1 - y0), 1.6);
+    const jump = !drawn; if (jump) { inner.style.transition = 'none'; inner.querySelectorAll('span').forEach(x => x.style.transition = 'none'); }   // first time: straight into place, no glide in from the corner
     inner.style.transform = 'translate(' + (W / 2) + 'px,' + (H / 2) + 'px) scale(' + k.toFixed(3) + ') translate(' + (-(x0 + x1) / 2) + 'px,' + (-(y0 + y1) / 2) + 'px)';
+    if (jump) { void inner.offsetWidth; inner.style.transition = ''; inner.querySelectorAll('span').forEach(x => x.style.transition = ''); } drawn = true;
   };
   new ResizeObserver(() => draw()).observe(box);
   return { box, tmo, count: () => last.length,
@@ -1394,13 +1396,13 @@ function Presenter(code){
     i = Math.max(0, Math.min(i, slides.length - 1)); store.set('slide', i);
     const sl = slides[i]; if (!sl) return;
     const s = el('div', { class:'slide' + (review ? ' rev' : '') }); if (review) s.append(el('div', { class:'revnote', text:'✏️ Review mode: tap a word to blur or unblur it. Blurred words have a dashed box; hover to peek. Turn Review off before the room sees it.' })); sl.render(s); s.append(el('div', { class:'num', text:(i + 1) + ' / ' + slides.length }));
-    if (!LC || LC.key !== sl.key) { LC = liveCloud(); LC.key = sl.key; lastSeen = {}; }   // same wall key as the last slide (guess → truth): keep the words, no clear and reload
+    if (!LC || LC.key !== sl.key) { LC = liveCloud(); LC.key = sl.key; lastSeen = {}; } if (sl.q) LC.q = sl.q;   // LC.q: the question these words answer, kept (greyed) on the truth slides   // same wall key as the last slide (guess → truth): keep the words, no clear and reload
     const cloud = el('div', { class:'cloud lc', id:'cloud' }, [LC.box, LC.tmo]), qr = el('div', { id:'qr' });
     const wst = el('div', { id:'wstate', class:'wstate', text:'…', on:{ click: async () => {
       const a = wst.dataset.act; if (!a) return; wst.textContent = '…';
       try { if (a === 'live') { await api('adminWall', { c:code, mode:'present' }); await api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '', view: lastView }); } else await api('adminWall', { c:code, mode:a }); } catch (x) { toast(x.message); }
       poll(); } } });
-    const panel = el('div', { class:'wallp', 'data-st': !sl.q && LC && LC.count() ? 'frozen' : lastPres === false && !PARAMS.demo ? (sl.q ? 'preview' : 'rehearsal') : sl.q ? 'open' : 'waiting', 'data-sign': lastPres === false ? '🚪 Not live' : '🚪 Closed' }, [el('div', { class:'q', id:'wq', text: sl.q || '' }), wst, cloud,
+    const panel = el('div', { class:'wallp', 'data-st': !sl.q && LC && LC.count() ? 'frozen' : lastPres === false ? (sl.q ? (PARAMS.demo ? 'open' : 'preview') : 'rehearsal') : sl.q ? 'open' : 'waiting', 'data-sign': lastPres === false ? '🚪 Not live' : '🚪 Closed' }, [el('div', { class:'q', id:'wq', text: sl.q || (LC.count() ? LC.q || '' : '') }), wst, cloud,
       el('div', { class:'join' }, [qr, el('div', { text:'Players: Agent app → Wall tab. Not playing? Scan this.' })])]);
     const bar = el('div', { class:'pbar' }, [el('button', { class:'b-dark', text:'⏮ Start', on:{ click: () => { i = 0; show(); } } }), el('button', { class:'b-dark', text:'◀', on:{ click: prev } }), el('button', { class:'b-dark', text:'▶', on:{ click: next } }),
       el('button', { class:'b-red', id:'golive', text:'🔴 Go live', on:{ click: async e => {
@@ -1425,25 +1427,28 @@ function Presenter(code){
     poll();
   }
   let busy = false, lastView = null, lastPres = null, LC = null;   // lastPres: was the wall live at the last check (so a new slide starts in the right look, no flicker)
+  let again = false;
   async function poll(){
-    if (busy) return; busy = true;
+    if (busy) { again = true; return; } busy = true; again = false;   // a slide change mid-call: poll again straight after, for the new slide
     try {
       const sl = slides[i]; if (!sl) return;
       let r = await api('wallFeed', { c:code, key: sl.key });
+      if (slides[i] !== sl) return;   // the slide changed while we waited: this answer is for the old slide, drop it
       // ?demo=1 on the presenter link: fake guesses so Jaq can see how a live wall looks. Nothing is saved; drop the ?demo=1 to go back.
+      const realPres = !!r.info.pres;
       if (PARAMS.demo && !r.info.pres && /^g/.test(sl.key)) r = { info: Object.assign({}, r.info, { pres: true, mode: sl.q ? 'open' : 'waiting' }), posts: ['Erik', 'Erik', 'Erik obviously', 'Jack F 🤠', 'Jack F 🤠', 'The penguin did it', 'Ben G.', 'Esther 🐧', 'Butler, laundry room', 'Erik', 'Lana Banana 🐒', 'Jack F 🤠'].map((t, n) => ({ id: -1 - n, text: t })) };
       // Presentation mode switched on while this slide is showing: hand the wall to this slide now
       if (!PARAMS.demo && r.info.pres && sl.q && r.info.key !== sl.key) api('setSlide', { c:code, key: sl.key, q: sl.q, view: lastView }).catch(() => {});
       const cloud = $('cloud'); if (!cloud) return;
       const paused = r.info.mode !== 'open' || !r.info.pres;
       const gl = $('golive'); if (gl) gl.style.display = r.info.pres ? 'none' : '';
-      const wp = document.querySelector('.wallp'); if (wp) { lastPres = !!r.info.pres;
+      const wp = document.querySelector('.wallp'); if (wp) { lastPres = realPres;
         const k = !r.info.pres ? (sl.q ? 'preview' : 'rehearsal') : r.info.mode === 'paused' ? 'timeout' : r.info.mode === 'waiting' && r.posts.length ? 'frozen' : r.info.mode;   // frozen: last question's guesses stay up, greyed, to compare with the truth   // the whole panel looks boarded up when nobody can post
         wp.dataset.st = k; wp.dataset.sign = k === 'rehearsal' ? '🚪 Not live' : '🚪 Closed'; }
       const st = $('wstate'); if (st) {   // small status under the question; tap it to switch the wall
         const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - Date.now()).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
         st.textContent = t[0]; st.dataset.s = t[1]; st.dataset.act = !r.info.pres ? 'live' : r.info.mode === 'off' ? 'open' : r.info.mode === 'open' ? 'off' : '';
-        if (PARAMS.demo) { st.textContent = '🧪 Demo: fake guesses, nothing saved, players see nothing'; st.dataset.act = ''; } }
+        if (PARAMS.demo) { st.textContent = '🧪 Demo: fake guesses, nothing saved'; st.dataset.act = ''; } }
       if (r.info.pres && (r.info.mode === 'paused' || r.info.mode === 'off')) {   // timeout or closed: the wall's contents go and the message takes their place
         const shut = r.info.mode === 'off';
         LC.update([]); LC.tmo.replaceChildren(el('div', { class:'tmo' }, [el('div', { class:'west', text: shut ? '🚪 Closed' : '⏸ Timeout' }), el('div', { text: r.info.note || (shut ? CLOSED_NOTE : TMO_NOTE) }), !shut && r.info.pauseUntil ? cdown(r.info.pauseUntil, r.info.now) : null])); lastSeen = {}; return; }
@@ -1451,7 +1456,7 @@ function Presenter(code){
       const groups = {}; r.posts.forEach(p => { const k = p.text.toLowerCase(); (groups[k] = groups[k] || { text:p.text, n:0, ids:[] }).n++; groups[k].ids.push(p.id); });
       const list = Object.values(groups).sort((a, b) => b.n - a.n).slice(0, 60);
       LC.update(list, g => g.ids[0] < 0 ? null : Promise.all(g.ids.map(id => api('adminHidePost', { c:code, id, timeout:1 }))).then(() => { toast('Hidden, with a 1 minute timeout'); poll(); }));
-    } catch (e) {} finally { busy = false; }
+    } catch (e) {} finally { busy = false; if (again) poll(); }
   }
   // a quick double tap or click (or a clicker repeating) moves one slide, not two
   const settle = () => { const t = Date.now(); if (t - lastMove < 450) return false; lastMove = t; return true; };
