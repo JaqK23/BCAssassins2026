@@ -98,6 +98,9 @@ details summary{cursor:pointer;font-weight:700}
 .wallp[data-st=frozen]{border-color:#7d8a93}.wallp[data-st=frozen] .cloud{filter:grayscale(1);opacity:.55}.wallp[data-st=frozen] .cloud span{cursor:default}
 .wallp[data-st=frozen]::before{content:'🔒 Guesses closed: how close were you?';font-size:min(3.6cqw,2.6cqh);color:#d9cbb3;background:#3a4046;border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
 .wallp[data-st=preview]::before{content:'○ Rehearsal: this slide opens the wall when live';font-size:min(3.6cqw,2.6cqh);color:var(--dim);border:1px dashed var(--dim);border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
+.cloud.lc{display:block;position:relative;min-height:0}.lc-box{position:absolute;inset:0;overflow:hidden}.lc-in{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .8s ease}
+.cloud .lc-in span{position:absolute;display:block;white-space:normal;text-align:center;line-height:1.1;width:max-content;padding:.1em .3em;border-radius:6px;background:rgba(42,32,25,.6);transition:left .8s ease,top .8s ease,opacity .4s;animation:wcpop .5s ease-out backwards;cursor:pointer;font-weight:700}
+.lc-tmo:empty{display:none}.lc-tmo{position:absolute;inset:0;display:flex}.wallp .cloud{transition:filter .6s,opacity .6s}
 .wallp[data-st=timeout]{border-color:var(--amber);background:linear-gradient(#2e2210,#1a1410)}
 .wallp .q{font-size:min(7cqw,5cqh);color:var(--gold);margin:0 0 1cqh}
 .wc{flex:1;position:relative;min-height:0;overflow:hidden}.wc-in{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.wc-in span{position:absolute;transform-origin:50% 50%;white-space:normal;text-align:center;line-height:1.1;width:max-content;animation:wcpop .5s ease-out backwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -224,6 +227,40 @@ function bigCloud(posts){
   };
   if (list.length) { new ResizeObserver(() => draw()).observe(box); requestAnimationFrame(draw); }
   return box;
+}
+/* The presenter's live wall: a word cloud that keeps its words between updates. Biggest in the middle, smaller round it;
+   when a word arrives everything glides to its new place, and the whole cloud scales to fit the panel. */
+function liveCloud(){
+  const box = el('div', { class:'lc-box' }), inner = el('div', { class:'lc-in' }), tmo = el('div', { class:'lc-tmo' }); box.append(inner);
+  const cols = ['var(--gold)', '#e07a5f', '#81b29a', '#f2cc8f', '#d4a373', '#e9c46a', '#c9ada7', '#f4a261'];
+  const hash = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const spans = new Map(); let last = [], hideFn = null;
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight; if (W < 20 || H < 20 || !last.length) { inner.style.transform = ''; return; }
+    const max = Math.max(1, ...last.map(g => g.n)), base = Math.min(W, H * 1.4) / 22, placed = [], pad = base * 0.15;
+    last.forEach((g, i) => {
+      let sp = spans.get(g.text.toLowerCase());
+      if (!sp) { sp = el('span', { text:g.text, title:'Double-click to hide' }); sp.style.color = cols[hash(g.text) % cols.length];
+        sp.addEventListener('dblclick', () => hideFn && hideFn(sp._g)); spans.set(g.text.toLowerCase(), sp); inner.append(sp); }
+      sp._g = g; const r = max > 1 ? (g.n - 1) / (max - 1) : 0;
+      sp.style.fontSize = (base * (1 + 2.6 * Math.sqrt(r))).toFixed(1) + 'px'; const lg = g.text.length > 18; sp.style.whiteSpace = lg ? 'normal' : 'nowrap'; sp.style.maxWidth = lg ? Math.round(base * 11) + 'px' : 'none';
+      const w = sp.offsetWidth, h = sp.offsetHeight, a0 = (hash(g.text) % 628) / 100, ar = Math.pow(W / H, 0.25);
+      let px = -w / 2, py = -h / 2;
+      for (let t = 0; t < 3000; t++) { const a = a0 + t * 0.3, d = t * base * 0.07;
+        px = Math.cos(a) * d * ar - w / 2; py = Math.sin(a) * d / ar - h / 2;
+        if (!placed.some(q => px < q.x + q.w + pad && px + w + pad > q.x && py < q.y + q.h + pad && py + h + pad > q.y)) break; }
+      placed.push({ x:px, y:py, w, h }); sp.style.left = px + 'px'; sp.style.top = py + 'px';
+    });
+    const x0 = Math.min(...placed.map(q => q.x)), x1 = Math.max(...placed.map(q => q.x + q.w)), y0 = Math.min(...placed.map(q => q.y)), y1 = Math.max(...placed.map(q => q.y + q.h));
+    const k = Math.min(W * 0.94 / (x1 - x0), H * 0.94 / (y1 - y0), 1.6);
+    inner.style.transform = 'translate(' + (W / 2) + 'px,' + (H / 2) + 'px) scale(' + k.toFixed(3) + ') translate(' + (-(x0 + x1) / 2) + 'px,' + (-(y0 + y1) / 2) + 'px)';
+  };
+  new ResizeObserver(() => draw()).observe(box);
+  return { box, tmo, count: () => last.length,
+    update(list, onHide){ hideFn = onHide || hideFn; const keep = new Set(list.map(g => g.text.toLowerCase()));
+      spans.forEach((sp, k) => { if (!keep.has(k)) { sp.remove(); spans.delete(k); } });
+      const sig = JSON.stringify(list.map(g => [g.text, g.n])); if (sig === this._sig && box.isConnected) return; this._sig = sig;
+      last = list; requestAnimationFrame(draw); } };
 }
 /* Shrinks the text in a box until it fits (used by slides and the phone's mini slide). */
 function fitText(box){
@@ -1357,12 +1394,13 @@ function Presenter(code){
     i = Math.max(0, Math.min(i, slides.length - 1)); store.set('slide', i);
     const sl = slides[i]; if (!sl) return;
     const s = el('div', { class:'slide' + (review ? ' rev' : '') }); if (review) s.append(el('div', { class:'revnote', text:'✏️ Review mode: tap a word to blur or unblur it. Blurred words have a dashed box; hover to peek. Turn Review off before the room sees it.' })); sl.render(s); s.append(el('div', { class:'num', text:(i + 1) + ' / ' + slides.length }));
-    const cloud = el('div', { class:'cloud', id:'cloud' }), qr = el('div', { id:'qr' });
+    if (!LC || LC.key !== sl.key) { LC = liveCloud(); LC.key = sl.key; lastSeen = {}; }   // same wall key as the last slide (guess → truth): keep the words, no clear and reload
+    const cloud = el('div', { class:'cloud lc', id:'cloud' }, [LC.box, LC.tmo]), qr = el('div', { id:'qr' });
     const wst = el('div', { id:'wstate', class:'wstate', text:'…', on:{ click: async () => {
       const a = wst.dataset.act; if (!a) return; wst.textContent = '…';
       try { if (a === 'live') { await api('adminWall', { c:code, mode:'present' }); await api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '', view: lastView }); } else await api('adminWall', { c:code, mode:a }); } catch (x) { toast(x.message); }
       poll(); } } });
-    const panel = el('div', { class:'wallp', 'data-st': lastPres === false ? (sl.q ? 'preview' : 'rehearsal') : sl.q ? 'open' : 'waiting', 'data-sign': lastPres === false ? '🚪 Not live' : '🚪 Closed' }, [el('div', { class:'q', id:'wq', text: sl.q || '' }), wst, cloud,
+    const panel = el('div', { class:'wallp', 'data-st': !sl.q && LC && LC.count() ? 'frozen' : lastPres === false && !PARAMS.demo ? (sl.q ? 'preview' : 'rehearsal') : sl.q ? 'open' : 'waiting', 'data-sign': lastPres === false ? '🚪 Not live' : '🚪 Closed' }, [el('div', { class:'q', id:'wq', text: sl.q || '' }), wst, cloud,
       el('div', { class:'join' }, [qr, el('div', { text:'Players: Agent app → Wall tab. Not playing? Scan this.' })])]);
     const bar = el('div', { class:'pbar' }, [el('button', { class:'b-dark', text:'⏮ Start', on:{ click: () => { i = 0; show(); } } }), el('button', { class:'b-dark', text:'◀', on:{ click: prev } }), el('button', { class:'b-dark', text:'▶', on:{ click: next } }),
       el('button', { class:'b-red', id:'golive', text:'🔴 Go live', on:{ click: async e => {
@@ -1379,7 +1417,6 @@ function Presenter(code){
     root.replaceChildren(el('div', { class:'pres' }, [s, panel]), bar);
     fitText(s);
     if (data.guestLink && window.QRCode) try { new QRCode(qr, { text:data.guestLink, width:256, height:256 }); } catch (e) {}
-    lastSeen = {};
     // phones show a copy of this slide above their wall
     const hd = s.querySelector('h1,h2'), im = s.querySelector('img.cartoon');
     const body = Array.from(s.children).filter(x => x !== hd && !x.classList.contains('num') && x.tagName !== 'IMG').map(x => x.innerText || x.textContent).join('\n').trim();
@@ -1387,7 +1424,7 @@ function Presenter(code){
     if (!review) api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '', view: lastView }).catch(() => {});
     poll();
   }
-  let busy = false, lastView = null, lastPres = null;   // lastPres: was the wall live at the last check (so a new slide starts in the right look, no flicker)
+  let busy = false, lastView = null, lastPres = null, LC = null;   // lastPres: was the wall live at the last check (so a new slide starts in the right look, no flicker)
   async function poll(){
     if (busy) return; busy = true;
     try {
@@ -1409,15 +1446,11 @@ function Presenter(code){
         if (PARAMS.demo) { st.textContent = '🧪 Demo: fake guesses, nothing saved, players see nothing'; st.dataset.act = ''; } }
       if (r.info.pres && (r.info.mode === 'paused' || r.info.mode === 'off')) {   // timeout or closed: the wall's contents go and the message takes their place
         const shut = r.info.mode === 'off';
-        cloud.replaceChildren(el('div', { class:'tmo' }, [el('div', { class:'west', text: shut ? '🚪 Closed' : '⏸ Timeout' }), el('div', { text: r.info.note || (shut ? CLOSED_NOTE : TMO_NOTE) }), !shut && r.info.pauseUntil ? cdown(r.info.pauseUntil, r.info.now) : null])); lastSeen = {}; return; }
+        LC.update([]); LC.tmo.replaceChildren(el('div', { class:'tmo' }, [el('div', { class:'west', text: shut ? '🚪 Closed' : '⏸ Timeout' }), el('div', { text: r.info.note || (shut ? CLOSED_NOTE : TMO_NOTE) }), !shut && r.info.pauseUntil ? cdown(r.info.pauseUntil, r.info.now) : null])); lastSeen = {}; return; }
+      LC.tmo.replaceChildren();
       const groups = {}; r.posts.forEach(p => { const k = p.text.toLowerCase(); (groups[k] = groups[k] || { text:p.text, n:0, ids:[] }).n++; groups[k].ids.push(p.id); });
-      const list = Object.values(groups).sort((a, b) => b.n - a.n).slice(0, 40);
-      const max = Math.max(1, ...list.map(g => g.n));
-      cloud.replaceChildren(...list.map(g => { const sz = (1.6 + 3 * (g.n / max)) * 3;
-        const sp = el('span', { style:'font-size:' + sz + 'cqw' + (lastSeen[g.text] ? ';animation:none' : ''), text:g.text, title:'Double-click to hide' });
-        sp.addEventListener('dblclick', () => Promise.all(g.ids.map(id => api('adminHidePost', { c:code, id, timeout:1 }))).then(() => { toast('Hidden, with a 1 minute timeout'); poll(); }));
-        return sp; }));
-      list.forEach(g => lastSeen[g.text] = 1);
+      const list = Object.values(groups).sort((a, b) => b.n - a.n).slice(0, 60);
+      LC.update(list, g => g.ids[0] < 0 ? null : Promise.all(g.ids.map(id => api('adminHidePost', { c:code, id, timeout:1 }))).then(() => { toast('Hidden, with a 1 minute timeout'); poll(); }));
     } catch (e) {} finally { busy = false; }
   }
   // a quick double tap or click (or a clicker repeating) moves one slide, not two
