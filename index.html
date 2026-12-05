@@ -81,7 +81,8 @@ details summary{cursor:pointer;font-weight:700}
 .slide .ev{display:flex;gap:1cqw;margin-top:2cqh;flex-wrap:wrap}.slide .ev img{height:16cqh;border-radius:8px}
 .slide .whohd{display:flex;align-items:baseline;gap:1.5cqw;margin-top:1.5cqh}.slide .whohd .meta{margin:0}.slide .whonm{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(4.2cqw,7.5cqh));line-height:1.1}
 .slide .unbl{color:var(--gold);background:rgba(242,204,143,.15);border-radius:4px;padding:0 .15em;animation:unbl 1.2s ease-out}@keyframes unbl{from{filter:blur(.35em)}to{filter:none}}
-.slide .lwwrap{position:absolute;inset:0;overflow:hidden;z-index:5;pointer-events:none}.slide .lwtop{position:absolute;left:-2%;right:-2%;top:50%;transform:translateY(-50%) rotate(-2deg);font-family:'Permanent Marker',cursive;color:#fff4dc;font-size:min(5.5cqw,10cqh);line-height:1.15;text-align:center;background:rgba(10,7,5,.72);padding:3cqh 5cqw;box-shadow:0 0 40px rgba(0,0,0,.6);animation:lwin .6s ease-out}.slide .lwtop small{display:block;font-size:.4em;color:#d9cbb3;margin-top:.5em}
+.slide .lwwrap{position:absolute;inset:0;overflow:hidden;z-index:5;pointer-events:none}.slide .lwtop{position:absolute;left:-2%;right:-2%;top:50%;transform:translateY(-50%) rotate(-2deg);font-family:'Permanent Marker',cursive;color:#fff4dc;font-size:min(5.5cqw,10cqh);line-height:1.15;text-align:center;background:rgba(10,7,5,.92);padding:3cqh 5cqw;box-shadow:0 0 40px rgba(0,0,0,.6);animation:lwin .6s ease-out}.slide .lwtop small{display:block;font-size:.4em;color:#d9cbb3;margin-top:.5em}
+@keyframes awpop{from{opacity:0;filter:brightness(2.2)}to{opacity:1;filter:none}}
 @keyframes lwin{from{opacity:0;transform:translateY(-50%) rotate(-2deg) scale(1.15)}to{opacity:1;transform:translateY(-50%) rotate(-2deg)}}
 .slide.spooky{background:radial-gradient(ellipse at 30% 20%,rgba(120,150,190,.18),transparent 55%),radial-gradient(ellipse at 75% 80%,rgba(90,120,160,.16),transparent 50%),radial-gradient(ellipse at center,#141a22,#07090c 75%)}
 .slide.spooky h1,.slide.spooky h2{font-family:Creepster,Rye,serif;color:#cfe3f7;text-shadow:0 0 18px rgba(160,200,255,.8);letter-spacing:2px}
@@ -98,6 +99,10 @@ details summary{cursor:pointer;font-weight:700}
 .slide .rum-bubble{position:relative;flex:1;background:#f6ecff;color:#2a1b33;border-radius:24px;padding:3cqh 3cqw;font-size:calc(var(--k)*min(3.4cqw,6cqh));line-height:1.35;font-style:italic;box-shadow:0 8px 30px rgba(0,0,0,.5)}
 .slide .rum-bubble::after{content:'';position:absolute;left:8%;bottom:-2.5cqh;border:1.5cqh solid transparent;border-top:2.5cqh solid #f6ecff;border-bottom:0}
 .pres.full{grid-template-columns:1fr}.pres.full .wallp{display:none}
+.slide .awpair{display:grid;grid-template-rows:1fr 1fr;gap:2.5cqh;flex:1;min-height:0;width:100%}.slide .awhalf{background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:1.6cqh 2.5cqw;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}.slide .awhalf .aww{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(5.5cqw,9cqh));text-shadow:0 0 24px rgba(242,193,78,.45);animation:awpop .6s ease-out}.slide .awhalf.old .aww{animation:none}.slide .awwait{align-items:center;color:var(--dim);font-size:calc(var(--k)*min(4cqw,7cqh));opacity:.5;border-style:dashed}
+.slide.awtitle{align-items:center;justify-content:center;text-align:center}.slide .awemo{font-size:calc(var(--k)*min(10cqw,16cqh));animation:awpop .8s ease-out}
+.slide .wnhide{font-size:calc(var(--k)*min(9cqw,15cqh));color:var(--dim);letter-spacing:.2em}.slide .wnname{font-size:calc(var(--k)*min(9cqw,15cqh));color:var(--gold);text-shadow:0 0 40px rgba(242,193,78,.6);animation:awpop .7s ease-out}.slide .wnname.many{font-size:calc(var(--k)*min(5cqw,9cqh))}
+.slide .lbcols{columns:2;column-gap:4cqw;margin:1cqh 0 0;padding-left:2.5em;font-size:calc(var(--k)*min(2cqw,3.4cqh));line-height:1.45}.slide .lbcols li span{margin-right:.6em}.slide .lbcols li b{color:var(--gold)}
 .slide .awgrid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:2.5cqh 2.5cqw;flex:1;min-height:0}.slide .awc{background:rgba(242,193,78,.08);border:1px solid rgba(242,193,78,.35);border-radius:14px;padding:2cqh 2cqw;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}
 .slide .awt{font-family:Rye,Georgia,serif;color:var(--gold);font-size:calc(var(--k)*min(2.6cqw,4.6cqh));line-height:1.15}.slide .aww{font-weight:800;font-size:calc(var(--k)*min(3.4cqw,6cqh));margin:.6cqh 0}
 .slide .xlf{display:flex;gap:1cqw;align-items:flex-start;margin-top:2cqh;background:#f4ecd8;color:#20180f;border:3px solid #6b4a2b;border-radius:6px;padding:1cqh 1.2cqw;box-shadow:0 4px 0 #3a2a1b,0 0 24px rgba(0,0,0,.5)}
@@ -224,7 +229,7 @@ function bigCloud(posts){
   const list = Object.values(g).sort((a, b) => b.n - a.n || a.text.length - b.text.length).slice(0, 150), max = Math.max(1, ...list.map(x => x.n));
   const box = el('div', { class:'wc' }), inner = el('div', { class:'wc-in' }); box.append(inner);
   const cols = ['var(--gold)', '#e07a5f', '#81b29a', '#f2cc8f', '#d4a373', '#e9c46a', '#c9ada7', '#f4a261'];
-  const fonts = ['Rye,Georgia,serif', 'Georgia,serif', '"Courier New",monospace', '"Trebuchet MS",sans-serif', '"Arial Black",Impact,sans-serif', '"Brush Script MT","Segoe Script",cursive', 'Verdana,sans-serif'];
+  const fonts = ['Rye,Georgia,serif', 'Georgia,serif', '"Courier New",monospace', '"Trebuchet MS",sans-serif', '"Arial Black",Impact,sans-serif', '"Permanent Marker",cursive', 'Verdana,sans-serif'];
   const hash = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   let lastW = 0, lastH = 0;
   const draw = () => {
@@ -323,7 +328,8 @@ function ghostScatter(list){
 const awBase = t => String(t || '').replace(/\s*\(tie\)\s*$/, '').replace(/^[^\p{L}]+/u, '').trim().toLowerCase();
 const AWARD_FX = {
   'top scorer': '=XLOOKUP(MAX(Posse[Points]), Posse[Points], Posse[Agent])',
-  'top scoring ghost': '=LET(Spooks, FILTER(Posse[Agent], Posse[Status]="Dead"), Loot, FILTER(Posse[Points], Posse[Status]="Dead"), FILTER(Spooks, Loot=MAX(Loot)))',
+  'top scoring ghost': '=LET(Ghosts, FILTER(Posse[Agent], Posse[Status]="Dead"), Afterlife, SUMIFS(Ledger[Points], Ledger[Agent], Ghosts, Ledger[Time], ">" & XLOOKUP(Ghosts, Posse[Agent], Posse[Died At])), FILTER(Ghosts, Afterlife=MAX(Afterlife)))',
+  'wooden spoon': '=LET(BinFire, 5*COUNTIFS(Bodies[Killer], Posse[Agent], Bodies[Status], "Overruled") + COUNTIFS(Reports[Agent], Posse[Agent], Reports[Status], "Owed") - Posse[Points], XLOOKUP(MAX(BinFire), BinFire, Posse[Agent]))',
   'most prolific': '=LET(Notches, Posse[Kills], FILTER(Posse[Agent], Notches=MAX(Notches)))',
   'bounty hunter': '=LET(Bounty, Posse[Kill Lines]+Posse[Weapon Bonus]+Posse[Side Quests], FILTER(Posse[Agent], Bounty=MAX(Bounty)))',
   'first blood': '=TAKE(SORTBY(Bodies[Killer], Bodies[When], 1), 1)',
@@ -1371,10 +1377,13 @@ function Presenter(code){
           const head = s => { s.append(el('h2', { text:'Murder #' + (k + 1) })); if (m.cartoon) s.append(el('img', { class:'cartoon', src: driveImg(m.cartoon) })); s.append(el('p', { class:'meta sm', text:[m.when, m.weapon].filter(Boolean).join(' · ') })); };
           // 1. the killer's side (wall closed)
           slides.push({ key:'k' + m.id, q:'', render: s => { head(s); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.')); } });
-          // 2. the victim's side: the room guesses on the wall
-          slides.push({ key:'g' + m.id, q:'Murder #' + (k + 1) + ': whodunnit? And who got got?', render: s => { head(s);   // the killer's side stays up while the room guesses
-            s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.'), el('p', { class:'meta sm', text:'💀 The victim says…' }), story(m, m.victimStory, 'The victim took it to the grave.'));
-            if (m.killerUpdate) s.append(el('p', { class:'meta sm', text:'🗡️ The killer adds…' }), story(m, m.killerUpdate, '')); } });
+          // 2. the victim's side added (still full screen), 3. the killer's later update if any, then 4. the same page with the wall open for guesses
+          const both = (s, up) => { head(s); s.append(el('p', { class:'meta sm', text:'🗡️ The killer says…' }), story(m, m.killerStory, 'The killer is keeping quiet. Suspicious.'), el('p', { class:'meta sm', text:'💀 The victim says…' }), story(m, m.victimStory, 'The victim took it to the grave.'));
+            if (up && m.killerUpdate) s.append(el('p', { class:'meta sm', text:'🗡️ The killer adds…' }), story(m, m.killerUpdate, '')); };
+          slides.push({ key:'v' + m.id, q:'', render: s => both(s, false) });
+          if (m.killerUpdate) slides.push({ key:'u' + m.id, q:'', render: s => both(s, true) });
+          const gq = 'Murder #' + (k + 1) + ': whodunnit? And who got got?';
+          slides.push({ key:'g' + m.id, q: gq, render: s => both(s, true) });
           // 3. the reveal (the guesses stay on screen)
           // the reveal: the same story, everything un-blurred (the hidden bits glow), with each side's name big next to its heading
           const who = (label, name) => el('div', { class:'whohd' }, [el('span', { class:'meta sm', text:label }), el('span', { class:'whonm', text:name })]);
@@ -1387,9 +1396,9 @@ function Presenter(code){
             const imgs = m.evidence.filter(u => /drive\.google|\.(jpe?g|png|gif|webp)/i.test(u)).slice(0, 4);
             if (imgs.length) s.append(el('div', { class:'ev' }, imgs.map(u => el('img', { src: driveImg(u, 600), onerror:'this.remove()' }))));
           };
-          slides.push({ key:'g' + m.id, q:'', render: s => reveal(s) });
+          slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => reveal(s) });   // reveal keeps the wall layout: guesses locked and greyed
           // 4. the same reveal, with the victim's last words scribbled across the top
-          if (m.lastWords) slides.push({ key:'g' + m.id, q:'', render: s => reveal(s, true) });   // same key: the guesses stay up
+          if (m.lastWords) slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => reveal(s, true) });   // same key: the guesses stay up
         });
         pushRumours(Infinity);
         return;
@@ -1416,22 +1425,33 @@ function Presenter(code){
           el('p', { class:'xl' }, [el('b', { text:x }), ' vs ', el('b', { text:y })]), !data.finalTwo ? el('p', { class:'meta sm', text:'🧪 Demo only: this slide appears only if 2 agents are left' }) : null, el('p', { text:'They have each other. 30 seconds each to plead your case, then the room decides on the wall. Biggest name wins.' })) }); }
       if (d.type === 'queen') { pushQueen(d); return; }
       if (d.type === 'awards' && !data.deck.some(x => x.type === 'queen')) pushQueen({});   // the Queen's slide goes just before the awards unless a 'queen' Deck row places it
-      if (d.type === 'predict') { slides.push({ key, q: d.q, render: s => s.append(el('div', { class:'rum-tag', style:'color:#f2c14e', text:'🔮 Prediction' }), el('h1', { text: d.text || d.title }), el('p', { class:'meta', text:'Answer on the wall. We check it at the awards.' })) }); return; }
-      if (d.type === 'awards') {   // awards with a matching 🔮 prediction get their own slide with those guesses (greyed); the rest go 4 to a grid; Top scorer last
-        const aw = PARAMS.demo && !data.awards.some(a => /ghost/i.test(a.title)) ? data.awards.concat([{ title:'👻 Top scoring ghost', who:'Erik', why:'🧪 demo: the real one appears once Code.gs is pasted' }]) : data.awards;
+      if (d.type === 'predict') { slides.push({ key, q: d.q, render: s => s.append(el('div', { class:'rum-tag', style:'color:#f2c14e', text:'🔮 Prediction' }), el('h1', { text: d.text || d.title }), el('p', { class:'meta', text:'Answer on the wall. We check it at the awards.' }), xlf(d.title)) }); return; }
+      if (d.type === 'awards') {   // 🏆 a ceremony title, then every award 2 to a page (top half, then bottom half on the next click), Top scorer last
+        let aw = data.awards.slice();
+        if (PARAMS.demo && !aw.some(a => /ghost/i.test(a.title))) aw.push({ title:'👻 Top scoring ghost', who:'Ben 🔥📎', why:'🧪 demo: 15 points earned from beyond the grave' });
+        if (PARAMS.demo && !aw.some(a => /spoon/i.test(a.title))) aw.push({ title:'🥄 Wooden Spoon', who:'Nick 🇺🇸 🦅 🗽', why:'🧪 demo: bin fire score 5: 1 overruled claim, 0 points' });
+        aw = aw.filter(a => !/^Top scorer/.test(a.title)).concat(aw.filter(a => /^Top scorer/.test(a.title)));
         const pIdx = a => data.deck.findIndex((x, xi) => xi < n && x.type === 'predict' && awBase(x.title) === awBase(a.title));
-        const solo = (a, k) => { const pi = pIdx(a), lk = pi > -1;
-          slides.push({ key: lk ? 'd' + pi : 'a' + k, q: lk ? '' : 'Robbed? Who deserved it?', wallKeep: lk, wq: lk ? data.deck[pi].q : '', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('h1', { text:a.title }), el('p', { class:'xl' }, [el('b', { text:a.who })]), el('p', { class:'meta', text:a.why }), xlf(a.title)) }); };
-        const isMain = a => /^Top scorer/.test(a.title), linked = aw.filter(a => !isMain(a) && pIdx(a) > -1), grid = aw.filter(a => !isMain(a) && pIdx(a) < 0);
-        for (let g = 0; g < grid.length; g += 4) { const four = grid.slice(g, g + 4);
-          slides.push({ key:'ag' + g, q:'Robbed? Who deserved it?', render: s => s.append(el('h2', { text:d.title || 'Awards' }), el('div', { class:'awgrid' }, four.map(a => el('div', { class:'awc' }, [el('div', { class:'awt', text:'🏅 ' + a.title }), el('div', { class:'aww', text:a.who }), el('div', { class:'meta sm', text:a.why }), xlf(a.title, true)])))) }); }
-        linked.forEach((a, k) => solo(a, 'l' + k));
-        aw.filter(isMain).forEach((a, k) => solo(a, 'm' + k));
+        slides.push({ key:'awt', q:'', render: s => { s.classList.add('awtitle'); s.append(el('div', { class:'awemo', text:'🏆 🥇 🎖️ 🏅' }), el('h1', { text:'Awards ceremony' }), el('p', { class:'meta', text:'Every award is decided by a formula. No bribes. Probably.' })); } });
+        const card = (a, old) => el('div', { class:'awhalf' + (old ? ' old' : '') }, [el('div', { class:'awt', text:(/^\p{L}/u.test(a.title) ? '🏅 ' : '') + a.title }), el('div', { class:'aww', text:'🎉 ' + a.who + ' 🎉' }), el('div', { class:'meta sm', text:a.why }), xlf(a.title)]);
+        for (let g = 0; g < aw.length; g += 2) { const pair = aw.slice(g, g + 2);
+          pair.forEach((a, h) => { const pi = pIdx(a), lk = pi > -1;
+            slides.push({ key: lk ? 'd' + pi : 'ap' + (g + h), q: lk ? '' : 'Robbed? Who should have won ' + a.title.replace(/\s*\(tie\)$/, '').replace(/^[^\p{L}]+/u, '') + '?', wallKeep: lk, wq: lk ? data.deck[pi].q : '',
+              render: s => s.append(el('div', { class:'awpair' }, pair.map((x, xi) => xi <= h ? card(x, xi < h) : el('div', { class:'awhalf awwait', text:'🏅 …' })))) }); }); }
+        return; }
+      if (d.type === 'winner') {   // 1. heading + formula, name hidden (opening guesses greyed), 2. the name, 3. the final leaderboard (👻 = a ghost at the end)
+        const wn = data.winner || { heading:'', names: data.winners.slice(0, 1), sub:'' }, pn = data.deck.findIndex(x => x.q && /\bw[io]n\b|winner/i.test(x.q)), lk = pn > -1 && pn < n;
+        const top = (s, show) => { s.append(el('h2', { text: wn.heading || d.title || 'The winner' }));
+          s.append(!show ? el('h1', { class:'wnhide', text:'🏆 ? ? ?' }) : wn.names.length ? el('h1', { class:'wnname' + (wn.names.length > 1 ? ' many' : ''), text:'🏆 ' + wn.names.join(' · ') + ' 🏆' }) : el('h1', { text:'Nobody scored!' }));
+          if (wn.sub) s.append(el('p', { class:'meta sm', text:wn.sub })); s.append(xlf('winner')); };
+        const wk = lk ? { key:'d' + pn, q:'', wallKeep:true, wq: data.deck[pn].q } : { key, q:'' };
+        slides.push(Object.assign({}, wk, { render: s => top(s, false) }), Object.assign({}, wk, { render: s => top(s, true) }));
+        slides.push({ key, q: d.q, render: s => { s.append(el('h2', { text:'🏁 Final leaderboard' }));
+          s.append(el('ol', { class:'lbcols' }, data.leaderboard.map(r => el('li', {}, [el('span', { text: r.name + (r.ghost ? ' 👻' : '') }), el('b', { text: r.points + ' pts' })]))));
+          s.append(el('p', { class:'meta sm', text:'👻 = a ghost by the end' })); } });
         return; }
       pushGeneric(d, key);
       // the winner reveal first shows the opening "who won?" guesses, greyed, to compare; then the same slide opens its own wall
-      if (d.type === 'winner') { const pn = data.deck.findIndex(x => x.q && /\bw[io]n\b|winner/i.test(x.q)); if (pn > -1 && pn < n) { const w = slides[slides.length - 1];
-        slides.splice(slides.length - 1, 0, Object.assign({}, w, { key:'d' + pn, q:'', wallKeep:true, wq: data.deck[pn].q })); } }
     });
     // Story text with the killer's and victim's names blurred. In review mode Jaq taps a word to blur or unblur it (saved to the Presentation tab).
     function story(m, text, empty, plain){   // plain: the reveal, nothing blurred, the hidden bits glow
@@ -1549,8 +1569,8 @@ function Presenter(code){
       // ?demo=1 on the presenter link: fake guesses so Jaq can see how a live wall looks. Nothing is saved; drop the ?demo=1 to go back.
       const realPres = !!r.info.pres;
       if (PARAMS.demo && !r.info.pres && sl.key === 'showdown') r = { info: Object.assign({}, r.info, { pres: true, mode: 'open' }), posts: ['Jack F 🤠', 'Jack F 🤠', 'JJ 🥩🧑🍳🥄', 'Jack F 🤠', 'JJ 🥩🧑🍳🥄', 'JJ', 'Jack F 🤠', 'Jack', 'JJ 🥩🧑🍳🥄', 'Jack F 🤠'].map((t, n) => ({ id: -1 - n, text: t })) };
-      else if (PARAMS.demo && !r.info.pres && sl.wallKeep) r = { info: Object.assign({}, r.info, { pres: true, mode: 'waiting' }), posts: ['Erik', 'Erik', 'Jack F 🤠', 'Esther 🐧', 'Erik', 'Nobody, we all died', 'JJ 🥩🧑🍳🥄', 'Jack F 🤠', 'Ben G.'].map((t, n) => ({ id: -1 - n, text: t })) };
       else if (PARAMS.demo && !r.info.pres && /^g/.test(sl.key)) r = { info: Object.assign({}, r.info, { pres: true, mode: sl.q ? 'open' : 'waiting' }), posts: ['Erik', 'Erik', 'Erik obviously', 'Jack F 🤠', 'Jack F 🤠', 'The penguin did it', 'Ben G.', 'Esther 🐧', 'Butler, laundry room', 'Erik', 'Lana Banana 🐒', 'Jack F 🤠'].map((t, n) => ({ id: -1 - n, text: t })) };
+      else if (PARAMS.demo && !r.info.pres && sl.wallKeep) r = { info: Object.assign({}, r.info, { pres: true, mode: 'waiting' }), posts: ['Erik', 'Erik', 'Jack F 🤠', 'Esther 🐧', 'Erik', 'Nobody, we all died', 'JJ 🥩🧑🍳🥄', 'Jack F 🤠', 'Ben G.'].map((t, n) => ({ id: -1 - n, text: t })) };
       // Presentation mode switched on while this slide is showing: hand the wall to this slide now
       if (!PARAMS.demo && r.info.pres && sl.q && r.info.key !== sl.key) api('setSlide', { c:code, key: sl.key, q: sl.q, view: lastView }).catch(() => {});
       const cloud = $('cloud'); if (!cloud) return;
