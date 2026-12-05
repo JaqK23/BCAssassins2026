@@ -606,7 +606,8 @@ function Agent(code){
   const root = $('root');
   const quietNow = () => form || sheet || ARMED || busyScreen();
   async function load(quiet){
-    try { S = await api('state', { c: code, hq: PARAMS.hq ? 1 : 0 }); store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); syncPenguins(); }
+    try { S = await api('state', { c: code, hq: PARAMS.hq ? 1 : 0 }); if (PARAMS.demo && S && !S.showdown) S.showdown = 'JJ 🥩🧑🍳🥄';   // demo: preview the final-2 card
+      store.set('st_' + code, JSON.stringify(S)); if (!(quiet && quietNow())) render(); syncPenguins(); }
     catch (e) {
       if (e.net) { if (S) { if (!quiet) toast(e.message, 4000); } else root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'No signal from HQ' }), el('p', { text:e.message }), el('button', { class:'b-amber', text:'Try again', on:{ click: () => load() } })])])); return; }
       if (!quiet || !S) { root.replaceChildren(el('div', { class:'wrap' }, [el('div', { class:'card bad center' }, [el('div', { class:'big west', text:'Unknown agent' }), el('p', { text:e.message }), el('button', { class:'b-dark', text:'Try another code', on:{ click: CodeEntry } })])])); } }
