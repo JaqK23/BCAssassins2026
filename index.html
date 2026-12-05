@@ -589,7 +589,7 @@ function Agent(code){
     }
     if (S.showdown) out.push(el('div', { class:'card hi' }, [el('div', { class:'label', text:'⚔️ Showdown at high noon' }),
       el('div', { class:'q', style:'margin:6px 0', text:'Just you and ' + S.showdown + ' left standing.' }),
-      el('div', { text:'Kills are paused. Prepare for a showdown at high noon (well... during the presentation). You will have to convince the audience you are worthy of the win. The room votes.' })]));
+      el('div', { text:'Kills are paused. Prepare for a showdown at high noon (well... during the presentation). You will have to convince the audience you are worthy of the win. The room votes. Keep it on the down low 🤫' })]));
     if (S.owed.length) {
       const c = el('div', { class:'card bad' }, [el('div', { class:'label', text:'📝 Report' + (S.owed.length > 1 ? 's' : '') + ' wanted' }), el('div', { class:'hint', text:'HQ needs the juicy details for the big reveal. Now or later, but do it.' })]);
       S.owed.forEach(o => c.appendChild(el('button', { class:'b-amber', text:'Write it: ' + o.role, on:{ click: () => { NAV++; form = o; render(); } } })));
