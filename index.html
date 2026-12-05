@@ -97,6 +97,7 @@ details summary{cursor:pointer;font-weight:700}
 .wallp[data-st=waiting]::after,.wallp[data-st=rehearsal]::after{content:attr(data-sign);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);font-family:Rye,Georgia,serif;font-size:min(9cqw,7cqh);color:#d9cbb3;background:#5a4330;border:3px solid #3a2a1b;border-radius:6px;padding:1.2cqh 4cqw;box-shadow:0 6px 18px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
 .wallp[data-st=frozen]{border-color:#7d8a93}.wallp[data-st=frozen] .cloud{filter:grayscale(1);opacity:.55}.wallp[data-st=frozen] .cloud span{cursor:default}
 .wallp[data-st=frozen]::before{content:'🔒 Guesses closed: how close were you?';font-size:min(3.6cqw,2.6cqh);color:#d9cbb3;background:#3a4046;border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
+.wallp[data-st=preview]::before{content:'○ Rehearsal: this slide opens the wall when live';font-size:min(3.6cqw,2.6cqh);color:var(--dim);border:1px dashed var(--dim);border-radius:6px;padding:.6cqh 2cqw;align-self:flex-start;margin-bottom:1cqh}
 .wallp[data-st=timeout]{border-color:var(--amber);background:linear-gradient(#2e2210,#1a1410)}
 .wallp .q{font-size:min(7cqw,5cqh);color:var(--gold);margin:0 0 1cqh}
 .wc{flex:1;position:relative;min-height:0;overflow:hidden}.wc-in{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.wc-in span{position:absolute;transform-origin:50% 50%;white-space:normal;text-align:center;line-height:1.1;width:max-content;animation:wcpop .5s ease-out backwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -1361,7 +1362,7 @@ function Presenter(code){
       const a = wst.dataset.act; if (!a) return; wst.textContent = '…';
       try { if (a === 'live') { await api('adminWall', { c:code, mode:'present' }); await api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '', view: lastView }); } else await api('adminWall', { c:code, mode:a }); } catch (x) { toast(x.message); }
       poll(); } } });
-    const panel = el('div', { class:'wallp' }, [el('div', { class:'q', id:'wq', text: sl.q || '' }), wst, cloud,
+    const panel = el('div', { class:'wallp', 'data-st': lastPres === false ? (sl.q ? 'preview' : 'rehearsal') : sl.q ? 'open' : 'waiting', 'data-sign': lastPres === false ? '🚪 Not live' : '🚪 Closed' }, [el('div', { class:'q', id:'wq', text: sl.q || '' }), wst, cloud,
       el('div', { class:'join' }, [qr, el('div', { text:'Players: Agent app → Wall tab. Not playing? Scan this.' })])]);
     const bar = el('div', { class:'pbar' }, [el('button', { class:'b-dark', text:'⏮ Start', on:{ click: () => { i = 0; show(); } } }), el('button', { class:'b-dark', text:'◀', on:{ click: prev } }), el('button', { class:'b-dark', text:'▶', on:{ click: next } }),
       el('button', { class:'b-red', id:'golive', text:'🔴 Go live', on:{ click: async e => {
@@ -1386,7 +1387,7 @@ function Presenter(code){
     if (!review) api('setSlide', { c:code, key: sl.q ? sl.key : '', q: sl.q || '', view: lastView }).catch(() => {});
     poll();
   }
-  let busy = false, lastView = null;
+  let busy = false, lastView = null, lastPres = null;   // lastPres: was the wall live at the last check (so a new slide starts in the right look, no flicker)
   async function poll(){
     if (busy) return; busy = true;
     try {
@@ -1397,7 +1398,8 @@ function Presenter(code){
       const cloud = $('cloud'); if (!cloud) return;
       const paused = r.info.mode !== 'open' || !r.info.pres;
       const gl = $('golive'); if (gl) gl.style.display = r.info.pres ? 'none' : '';
-      const wp = document.querySelector('.wallp'); if (wp) { const k = !r.info.pres ? 'rehearsal' : r.info.mode === 'paused' ? 'timeout' : r.info.mode === 'waiting' && r.posts.length ? 'frozen' : r.info.mode;   // frozen: last question's guesses stay up, greyed, to compare with the truth   // the whole panel looks boarded up when nobody can post
+      const wp = document.querySelector('.wallp'); if (wp) { lastPres = !!r.info.pres;
+        const k = !r.info.pres ? (sl.q ? 'preview' : 'rehearsal') : r.info.mode === 'paused' ? 'timeout' : r.info.mode === 'waiting' && r.posts.length ? 'frozen' : r.info.mode;   // frozen: last question's guesses stay up, greyed, to compare with the truth   // the whole panel looks boarded up when nobody can post
         wp.dataset.st = k; wp.dataset.sign = k === 'rehearsal' ? '🚪 Not live' : '🚪 Closed'; }
       const st = $('wstate'); if (st) {   // small status under the question; tap it to switch the wall
         const t = !r.info.pres ? ['○ Wall not live (rehearsal) · tap to go live', 'dim'] : r.info.mode === 'paused' ? ['⏸ Timeout' + (r.info.pauseUntil ? ' · ' + fmtLeft(r.info.pauseUntil - Date.now()).replace(/^00:/, '') + ' left' : '') + (r.info.note ? ': ' + r.info.note : ''), 'amber'] : r.info.mode === 'off' ? ['● Wall closed · tap to open', 'dim'] : r.info.mode === 'waiting' ? ['● Wall closed (no question on this slide)', 'dim'] : ['● Wall open · tap to close', 'green'];
