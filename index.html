@@ -370,7 +370,7 @@ function xlf(title, small){ const f = AWARD_FX[awBase(title)] || AWARD_FX[title]
 /* Shrinks the text in a box until it fits (used by slides and the phone's mini slide). */
 function fitText(box){
   if (!box) return; let k = 1; box.style.setProperty('--k', k);
-  requestAnimationFrame(() => { let n = 0; while (n++ < 14 && (box.scrollHeight > box.clientHeight + 2 || box.scrollWidth > box.clientWidth + 2) && k > 0.3) { k -= 0.06; box.style.setProperty('--k', k.toFixed(2)); } });
+  requestAnimationFrame(() => { let n = 0; while (n++ < 24 && (box.scrollHeight > box.clientHeight + 2 || box.scrollWidth > box.clientWidth + 2) && k > 0.25) { k -= 0.04; box.style.setProperty('--k', k.toFixed(2)); } });
 }
 function fmtLeft(ms){ if (ms < 0) ms = 0; const s = Math.floor(ms/1000), d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
   return (d ? d + 'd ' : '') + String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0'); }
@@ -1400,7 +1400,7 @@ function Presenter(code){
         const pushRumours = upTo => { while (rum.length && (rum[0].at || 0) <= upTo) { const r = rum.shift(); slides.push({ key:'r' + r.id, q:'', rumour:true, render: s => {
           s.classList.add('rumour'); s.append(el('div', { class:'rum-tag', text:'🗣️ Rumour has it…' }), el('p', { class:'meta sm', text:[r.when, r.where].filter(Boolean).join(' · ') }));
           const imgs = (r.media || []).filter(u => /drive\.google|\.(jpe?g|png|gif|webp)/i.test(u)).slice(0, 1);
-          s.append(el('div', { class:'rum-body' }, [el('div', { class:'rum-bubble', text:r.story }), imgs.length ? el('img', { class:'rum-img', src: driveImg(imgs[0], 800), onerror:'this.remove()' }) : null]));
+          s.append(el('div', { class:'rum-body' }, [el('div', { class:'rum-bubble', text:r.story }), imgs.length ? el('img', { class:'rum-img', src: driveImg(imgs[0], 800), onerror:'this.remove()', onload:'fitText(this.closest(".slide"))' }) : null]));
           if (PARAMS.demo && /^demo/.test(r.id)) s.append(el('p', { class:'meta sm', text:'🧪 Demo rumour' })); } }); } };
         data.murders.forEach((m, k) => {
           pushRumours(m.at || 0);
