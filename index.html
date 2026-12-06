@@ -370,8 +370,8 @@ const AWARD_FX = {
   'first blood': '=XLOOKUP(MINIFS(Bodies[When], Bodies[Verdict], "Stands"), Bodies[When], Bodies[Killer])',
   'longest-living pacifist': '=LET(Lasted, IF(Posse[Status]="Alive", NOW(), Posse[Died At]), Peaceful, Posse[Kills]=0, XLOOKUP(MAX(FILTER(Lasted, Peaceful)), IF(Peaceful, Lasted), Posse[Agent]))',
   'speedrun (first out)': '=XLOOKUP(MIN(Posse[Died At]), Posse[Died At], Posse[Agent])',
-  'winner': '=LET(Standing, FILTER(Posse[Agent], Posse[Status]="Alive"), IF(ROWS(Standing)=1, Standing, FILTER(Posse[Agent], Posse[Points]=MAX(Posse[Points]))))',
-  'top survivor': '=LET(Standing, FILTER(Posse[Agent], Posse[Status]="Alive"), Loot, FILTER(Posse[Points], Posse[Status]="Alive"), FILTER(Standing, Loot=MAX(Loot)))'
+  'winner': '=LET(Standing, FILTER(Posse[Agent], Posse[Status]="Alive"), Loot, FILTER(Posse[Points], Posse[Status]="Alive"), FILTER(Standing, Loot=MAX(Loot)))',
+  'top ghost': '=LET(Ghosts, FILTER(Posse[Agent], Posse[Status]="Dead"), Loot, FILTER(Posse[Points], Posse[Status]="Dead"), FILTER(Ghosts, Loot=MAX(Loot)))'
 };
 function xlf(title, small){ const f = AWARD_FX[awBase(title)] || AWARD_FX[title]; if (!f) return null;
   return el('div', { class:'xlf' + (small ? ' sm' : '') }, [el('span', { class:'fx', text:'fx' }), el('code', { text:f })]); }
@@ -1504,14 +1504,17 @@ function Presenter(code){
         const ghostOf = nm => data.leaderboard.some(r => r.name === nm && r.ghost);
         // two prizes when several survive: Top assassin (most points, ghost or not), then the top-scoring survivor
         let sv = null; if ((data.winners || []).length > 1) { const al = data.leaderboard.filter(r => data.winners.includes(r.name)), tp = al.length ? Math.max(...al.map(r => r.points)) : 0, tw = al.filter(r => r.points === tp).map(r => r.name);
-          if (tw.length) sv = { heading: 'Top survivor' + (tw.length > 1 ? 's' : ''), names: tw, sub: data.winners.length + ' agents survived to the end · ' + tp + ' points', fx: 'top survivor' }; }
+          if (tw.length) sv = { heading: 'Top assassin' + (tw.length > 1 ? 's' : ''), names: tw, sub: data.winners.length + ' agents survived to the end · ' + tp + ' points', fx: 'winner' }; }
+        // then the best ghost: most points among the dead
+        const gl = data.leaderboard.filter(r => r.ghost), gp = gl.length ? Math.max(...gl.map(r => r.points)) : 0, gw = gl.filter(r => r.points === gp && gp > 0).map(r => r.name);
+        const gh = gw.length ? { heading: 'Top ghost 👻', names: gw.map(x => '👻 ' + x), sub: gp + ' points, the most of anyone who didn\'t make it', fx: 'top ghost' } : null;
         const pn = data.deck.findIndex(x => x.q && /\bw[io]n\b|winner/i.test(x.q)), lk = pn > -1 && pn < n;
         const top = (s, show, w) => { w = w || wn; s.append(el('h2', { text: w.heading || d.title || 'The winner' }));
           s.append(!show ? el('h1', { class:'wnhide', text:'🏆 ? ? ?' }) : w.names.length ? el('h1', { class:'wnname' + (w.names.length > 1 ? ' many' : ''), text:'🏆 ' + w.names.map(x => (ghostOf(x) && !w.fx ? '👻 ' : '') + x).join(' · ') + ' 🏆' }) : el('h1', { text:'Nobody scored!' }));
           if (w.sub) s.append(el('p', { class:'meta sm', text:w.sub })); s.append(xlf(w.fx || 'winner')); };
         const wk = lk ? { key:'d' + pn, q:'', wallKeep:true, wq: data.deck[pn].q } : { key, q:'' };
-        slides.push(Object.assign({}, wk, { render: s => top(s, false) }), Object.assign({}, wk, { render: s => top(s, true) }));
-        if (sv) slides.push(Object.assign({}, wk, { render: s => top(s, false, sv) }), Object.assign({}, wk, { render: s => top(s, true, sv) }));
+        const first = sv || wn; slides.push(Object.assign({}, wk, { render: s => top(s, false, first) }), Object.assign({}, wk, { render: s => top(s, true, first) }));
+        if (gh) slides.push(Object.assign({}, wk, { render: s => top(s, false, gh) }), Object.assign({}, wk, { render: s => top(s, true, gh) }));
         slides.push({ key, q: d.q, render: s => { s.append(el('h2', { text:'🏁 Final leaderboard' }));
           s.append(el('table', { class:'lbfade' }, data.leaderboard.slice(0, 12).map((r, k) => el('tr', {}, [el('td', { text:String(k + 1) }), el('td', { text:(r.ghost ? '👻 ' : '') + r.name }), el('td', { style:'color:var(--gold)', text:r.points + ' pts' })]))));
           s.append(el('p', { class:'meta sm', text:'👻 = a ghost by the end' })); } });
