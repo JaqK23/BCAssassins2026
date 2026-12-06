@@ -1492,7 +1492,7 @@ function Presenter(code){
         const pIdx = a => data.deck.findIndex((x, xi) => xi < n && x.type === 'predict' && awBase(x.title) === awBase(a.title));
         const AQ = 'Awards: robbed or deserved? React here';   // one wall stays open for the whole ceremony
         slides.push({ key:'awards', q: AQ, render: s => { s.classList.add('awtitle'); s.append(el('div', { class:'awemo', text:'🏆 🥇 🎖️ 🏅' }), el('h1', { text:'Awards ceremony' }), el('p', { class:'meta', text:'Every award is decided by a formula. No bribes. Probably.' })); } });
-        const card = (a, old) => { const pi = pIdx(a); return el('div', { class:'awhalf' + (old ? ' old' : '') }, [el('div', { class:'awt', text:(/^\p{L}/u.test(a.title) ? '🏅 ' : '') + a.title }), el('div', { class:'aww', text:'🎉 ' + a.who + ' 🎉' }), el('div', { class:'meta sm', text:a.why }), xlf(a.title), pi > -1 ? guessStrip('d' + pi) : null]); };
+        const card = (a, old) => { const pi = pIdx(a); return el('div', { class:'awhalf' + (old ? ' old' : '') }, [el('div', { class:'awt', text:(/^\p{L}/u.test(a.title) ? '🏅 ' : '') + a.title }), el('div', { class:'aww', text:'🎉 ' + a.who + ' 🎉' }), el('div', { class:'meta sm', text:a.why }), xlf(a.title), pi > -1 ? guessStrip('d' + pi, a.who) : null]); };
         for (let g = 0; g < aw.length; g += 2) { const pair = aw.slice(g, g + 2);
           pair.forEach((a, h) => slides.push({ key:'awards', q: AQ,
               render: s => s.append(el('div', { class:'awpair' }, pair.map((x, xi) => xi <= h ? card(x, xi < h) : el('div', { class:'awhalf awwait', text:'🏅 …' })))) })); }
@@ -1513,10 +1513,15 @@ function Presenter(code){
     });
     // the room's opening prediction for an award, shown small on the award itself (the wall stays open for reactions)
     const GS = {};
-    function guessStrip(k){ const box = el('div', { class:'gstrip meta sm' });
-      const paint = posts => { const g = {}; posts.forEach(p => { const t = p.text.trim(), n = t.toLowerCase(); (g[n] = g[n] || { t, n:0 }).n++; });
-        const top = Object.values(g).sort((a, b) => b.n - a.n).slice(0, 5); box.textContent = top.length ? '🔮 You predicted: ' + top.map(x => x.t + (x.n > 1 ? ' ×' + x.n : '')).join(' · ') : '🔮 Nobody predicted this one'; };
-      if (GS[k]) paint(GS[k]); else (PARAMS.demo ? Promise.resolve({ posts: ['Erik', 'Erik', 'Jack F 🤠', 'Erik', 'JJ 🥩🧑🍳🥄', 'Esther 🐧', 'Jack F 🤠'].map(t => ({ text:t })) }) : api('wallFeed', { c:code, key:k })).then(r => { GS[k] = r.posts || []; paint(GS[k]); }).catch(() => {});
+    // forgiving name matching: case, emoji, punctuation and extra words don't matter ("tim", "Tim 🦖", "Tim Froelich" all count for Tim)
+    const nameWords = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+    function guessStrip(k, who){ const box = el('div', { class:'gstrip meta sm' });
+      const wins = String(who || '').split(/\s*(?:&|,| and )\s*/).map(w => nameWords(w)[0]).filter(Boolean);
+      const paint = posts => { const g = {}; let right = 0;
+        posts.forEach(p => { const w = nameWords(p.text); if (!w.length) return; const n = w.join(' '); (g[n] = g[n] || { t: p.text.trim(), n:0 }).n++; if (wins.some(x => w.includes(x))) right++; });
+        const top = Object.values(g).sort((a, b) => b.n - a.n).slice(0, 5);
+        box.textContent = !posts.length ? '🔮 Nobody made a prediction for this one' : '🔮 You predicted: ' + top.map(x => x.t + (x.n > 1 ? ' ×' + x.n : '')).join(' · ') + (wins.length ? (right ? '  ·  ✅ ' + right + ' got it right' : '  ·  ❌ nobody got it right') : ''); };
+      if (GS[k]) paint(GS[k]); else (PARAMS.demo ? Promise.resolve({ posts: ['Erik', 'erik!', 'Jack F 🤠', 'Erik', 'JJ 🥩🧑🍳🥄', 'Esther 🐧', 'jack'].map(t => ({ text:t })) }) : api('wallFeed', { c:code, key:k })).then(r => { GS[k] = r.posts || []; paint(GS[k]); }).catch(() => {});
       return box; }
     function sagaLayer(saga, n){   // messages 1..n scattered over the slide, newest pops in; hashtags appear as they're first used
       const box = el('div', { class:'saga' });
