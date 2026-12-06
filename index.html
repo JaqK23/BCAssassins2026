@@ -107,6 +107,12 @@ details summary{cursor:pointer;font-weight:700}
 @keyframes stampIn{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(3)}to{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}
 .slide .cowpop{position:absolute;left:50%;top:50%;z-index:9;transform:translate(-50%,-50%);background:#fff8e7;border:6px solid #6b4a2b;border-radius:24px;padding:2cqh 2cqw;box-shadow:0 20px 60px rgba(0,0,0,.8);text-align:center;animation:cowIn .5s cubic-bezier(.2,1.5,.5,1)}.slide .cowpop img{height:58cqh;max-width:70cqw;object-fit:contain;display:block;margin:0 auto}.slide .cowemo{font-size:min(20cqw,34cqh)}.slide .cowcap{font-family:Rye,Georgia,serif;color:#6b4a2b;font-size:min(4cqw,7cqh);margin-top:1cqh}
 @keyframes cowIn{from{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}to{opacity:1;transform:translate(-50%,-50%)}}
+.slide .tearwrap{position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none}.slide .tearwrap .cowpop{animation:none}
+.slide .tornL{clip-path:polygon(0 0,52% 0,47% 12%,54% 24%,46% 37%,53% 50%,45% 63%,52% 76%,46% 88%,51% 100%,0 100%);animation:tearL 1.6s ease-in .5s forwards!important}
+.slide .tornR{clip-path:polygon(52% 0,100% 0,100% 100%,51% 100%,46% 88%,52% 76%,45% 63%,53% 50%,46% 37%,54% 24%,47% 12%);animation:tearR 1.6s ease-in .5s forwards!important}
+@keyframes tearL{from{transform:translate(-50%,-50%)}to{transform:translate(-95%,40%) rotate(-24deg);opacity:0}}
+@keyframes tearR{from{transform:translate(-50%,-50%)}to{transform:translate(-5%,45%) rotate(20deg);opacity:0}}
+.slide .torncap{position:absolute;left:0;right:0;bottom:8cqh;z-index:10;text-align:center;font-family:Rye,Georgia,serif;color:#ff6b6b;font-size:min(5cqw,9cqh);text-shadow:0 4px 18px #000;opacity:0;animation:waIn .6s ease-out 1.6s forwards;--r:-3deg}
 .slide .awwait{align-items:center;color:var(--dim);font-size:calc(var(--k)*min(4cqw,7cqh));opacity:.5;border-style:dashed}
 .slide.awtitle{align-items:center;justify-content:center;text-align:center}.slide .awemo{font-size:calc(var(--k)*min(10cqw,16cqh));animation:awpop .8s ease-out}
 .slide .wnhide{font-size:calc(var(--k)*min(9cqw,15cqh));color:var(--dim);letter-spacing:.2em}.slide .wnname{font-size:calc(var(--k)*min(9cqw,15cqh));color:var(--gold);text-shadow:0 0 40px rgba(242,193,78,.6);animation:awpop .7s ease-out}.slide .wnname.many{font-size:calc(var(--k)*min(5cqw,9cqh))}
@@ -339,8 +345,9 @@ const awBase = t => String(t || '').replace(/\s*\(tie\)\s*$/, '').replace(/^[^\p
 //   Posse[Agent, Status ("Alive"/"Dead"), Points, Kills, Bounty, Died At]   Bodies[Killer, Victim, When, Verdict ("Stands"/"Overruled")]
 //   Ledger[Agent, When, Points] (every point ever scored)   Reports[Agent, Status ("Filed"/"Owed")]
 // group-chat sagas shown after a murder's reveal, by kill id (img = Drive link for the final pop-up picture)
+const SAGA_DONE = {};   // filled while building: victim name → their saga (for the torn card if they die again)
 const SAGAS = {
-  'K-XGPK2K': { img: 'https://drive.google.com/file/d/16ded1oWQyokDeJaPWB1kvZ0gbSYuP-AZ/view', cap: 'Jack is back, partner. 🤠', msgs: [
+  'K-XGPK2K': { torn: 'Jack swiftly went out again. 💔', img: 'https://drive.google.com/file/d/16ded1oWQyokDeJaPWB1kvZ0gbSYuP-AZ/view', cap: 'Jack is back, partner. 🤠', msgs: [
     { who:'HQ', time:'19:59', text:'🎯 Targets are shuffled! Recheck your target. Also, I want to see this play out so you have two bonus hours, assassins!' },
     { who:'Jack Franken', time:'20:05', text:'Hmmm I just died at 1:04 bc I didn\'t see that ^', react:'😢' },
     { who:'Diarmuid Early', time:'20:13', text:'🎬 [GIF] Are you not entertained?', react:'😂 2' },
@@ -1439,7 +1446,13 @@ function Presenter(code){
           // 4. the same reveal, with the victim's last words scribbled across the top
           if (m.lastWords) slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => reveal(s, true) });
           // 🤠 an overruled kill (the #IsJackBack saga): the group chat piles up over the reveal one message per click, then OVERRULED, then a happy cowboy
+          // 💔 the victim of an earlier saga dies again: their "is back" card pops up, then tears in half
+          const back = SAGA_DONE[m.victim];
+          if (back && !m.overruled) { const cardEl = () => el('div', { class:'cowpop' }, [back.img ? el('img', { src: driveImg(back.img, 900), onerror:'this.replaceWith(document.createTextNode("🤠👍"))' }) : el('div', { class:'cowemo', text:'🤠👍' }), el('div', { class:'cowcap', text: back.cap || 'Back, partner.' })]);
+            slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => { reveal(s); s.append(cardEl()); } });
+            slides.push({ key:'g' + m.id, q:'', wallKeep:true, wq: gq, render: s => { reveal(s); const L = cardEl(), R = cardEl(); L.classList.add('tornL'); R.classList.add('tornR'); s.append(el('div', { class:'tearwrap' }, [L, R]), el('div', { class:'torncap', text: back.torn || 'Not for long. 💔' })); } }); }
           const saga = SAGAS[m.id] || (m.overruled ? { msgs: [], tags: [] } : null);
+          if (saga && m.overruled) SAGA_DONE[m.victim] = saga;
           if (saga) { const SQ = saga.q || 'Free Jack or Jack stays dead? Have your say', N = saga.msgs.length, top = n => s => { reveal(s); s.append(sagaLayer(saga, n)); };
             for (let j = 1; j <= N; j++) slides.push({ key:'s' + m.id, q: SQ, render: top(j) });
             slides.push({ key:'s' + m.id, q: SQ, render: s => { top(N)(s); s.append(el('div', { class:'stamp', text:'OVERRULED' })); } });
